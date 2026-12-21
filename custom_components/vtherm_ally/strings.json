@@ -10,17 +10,27 @@
         }
       },
       "profile": {
-        "title": "Profile for all Ally valves in this room",
-        "description": "auto follows VT self-regulation. Fixed modes pause on mismatch. In VT mode external sensor, covered mode and load balancing are always disabled and offset reset to zero. Other fields only apply in Ally mode. With management off, Ally mode only sends temperature.",
+        "title": "Set up the room’s Ally valves",
+        "description": "Versatile Thermostat (VT) always sets the target. This choice never changes VT settings.\n\n**VT self-regulation off** · The valves receive the room temperature and regulate locally.\n\n**VT self-regulation on** · VT adjusts the targets. The integration disables the external reading, covered mode and load balancing and resets the offset to zero.",
         "data": {
           "manage": "Maintain Ally profile",
-          "radiator_covered": "Room sensor mode (Radiator covered)",
-          "load_balancing_enable": "Load balancing (requires separate coordinator)",
+          "radiator_covered": "Use only the external room temperature",
+          "load_balancing_enable": "Share the heating load",
           "adaptation_run_settings": "Automatic adaptation",
           "algorithm_scale_factor": "Algorithm scale (1 fast, 10 slow)",
           "regulation_setpoint_offset": "Setpoint offset (°C)",
           "heating_system_mode": "Heating system",
-          "controller": "Control mode"
+          "controller": "When should the integration run?"
+        },
+        "data_description": {
+          "controller": "Automatic follows both states. A fixed choice pauses writes in the other state and leaves previous settings in place.",
+          "manage": "Applies only when VT self-regulation is off. Checks the settings below every five minutes and corrects differences. Uncheck to send only the room temperature.",
+          "radiator_covered": "When off, the valve uses the room reading to correct its internal sensor.",
+          "load_balancing_enable": "Enable only if another service regularly sends the average heating load to all valves.",
+          "adaptation_run_settings": "Allows the valve to learn its characteristics overnight.",
+          "algorithm_scale_factor": "Lower values give a faster response.",
+          "regulation_setpoint_offset": "Zero leaves the target unchanged.",
+          "heating_system_mode": "This controls the heating system profile independently of VT self-regulation."
         }
       }
     },
@@ -34,18 +44,44 @@
   "options": {
     "step": {
       "init": {
-        "title": "Profile for all Ally valves in this room",
-        "description": "auto follows VT self-regulation. Fixed modes pause on mismatch. In VT mode external sensor, covered mode and load balancing are always disabled and offset reset to zero. Other fields only apply in Ally mode. With management off, Ally mode only sends temperature.",
+        "title": "Set up the room’s Ally valves",
+        "description": "Versatile Thermostat (VT) always sets the target. This choice never changes VT settings.\n\n**VT self-regulation off** · The valves receive the room temperature and regulate locally.\n\n**VT self-regulation on** · VT adjusts the targets. The integration disables the external reading, covered mode and load balancing and resets the offset to zero.",
         "data": {
           "manage": "Maintain Ally profile",
-          "radiator_covered": "Room sensor mode (Radiator covered)",
-          "load_balancing_enable": "Load balancing (requires separate coordinator)",
+          "radiator_covered": "Use only the external room temperature",
+          "load_balancing_enable": "Share the heating load",
           "adaptation_run_settings": "Automatic adaptation",
           "algorithm_scale_factor": "Algorithm scale (1 fast, 10 slow)",
           "regulation_setpoint_offset": "Setpoint offset (°C)",
           "heating_system_mode": "Heating system",
-          "controller": "Control mode"
+          "controller": "When should the integration run?"
+        },
+        "data_description": {
+          "controller": "Automatic follows both states. A fixed choice pauses writes in the other state and leaves previous settings in place.",
+          "manage": "Applies only when VT self-regulation is off. Checks the settings below every five minutes and corrects differences. Uncheck to send only the room temperature.",
+          "radiator_covered": "When off, the valve uses the room reading to correct its internal sensor.",
+          "load_balancing_enable": "Enable only if another service regularly sends the average heating load to all valves.",
+          "adaptation_run_settings": "Allows the valve to learn its characteristics overnight.",
+          "algorithm_scale_factor": "Lower values give a faster response.",
+          "regulation_setpoint_offset": "Zero leaves the target unchanged.",
+          "heating_system_mode": "This controls the heating system profile independently of VT self-regulation."
         }
+      }
+    }
+  },
+  "selector": {
+    "controller": {
+      "options": {
+        "auto": "Switch automatically (recommended)",
+        "ally": "Only when VT self-regulation is off",
+        "vt": "Only when VT self-regulation is on"
+      }
+    },
+    "heating_system_mode": {
+      "options": {
+        "auto_system": "Automatic heating system",
+        "boiler_heating": "Boiler heating",
+        "default_heating": "Standard heating"
       }
     }
   }

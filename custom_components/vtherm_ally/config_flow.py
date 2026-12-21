@@ -12,8 +12,14 @@ from .logic import DEFAULTS, DOMAIN, MODES
 
 def profile(options):
     fields = {
-        vol.Required("controller", default=options.get("controller", "auto")): vol.In(
-            ["auto", "ally", "vt"]
+        vol.Required(
+            "controller", default=options.get("controller", "auto")
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=["auto", "ally", "vt"],
+                translation_key="controller",
+                mode=selector.SelectSelectorMode.LIST,
+            )
         ),
         vol.Required("manage", default=options.get("manage", True)): bool,
     }
@@ -22,7 +28,11 @@ def profile(options):
         if isinstance(default, bool):
             fields[field] = bool
         elif isinstance(default, str):
-            fields[field] = vol.In(MODES)
+            fields[field] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=MODES, translation_key="heating_system_mode"
+                )
+            )
         else:
             low, high, step = (
                 (1, 10, 1) if isinstance(default, int) else (-2.5, 2.5, 0.1)

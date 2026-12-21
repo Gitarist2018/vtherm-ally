@@ -10,17 +10,27 @@
         }
       },
       "profile": {
-        "title": "Profil für alle Ally dieses Raums",
-        "description": "auto folgt der VT-Selbstregulierung. Bei ally oder vt pausiert die Integration, falls VT anders eingestellt ist. Im VT-Betrieb werden externer Sensor, Raumsensormodus und Lastverteilung deaktiviert und der Offset auf 0 gesetzt, auch ohne Profilpflege. Die weiteren Felder gelten nur im Ally-Betrieb. Ohne Profilpflege wird dort nur die Temperatur gesendet.",
+        "title": "Danfoss Ally im Raum einrichten",
+        "description": "Die Solltemperatur kommt immer von Versatile Thermostat (VT). Die Auswahl hier ändert keine VT-Einstellung.\n\n**VT-Selbstregulierung aus** · Die Ally erhalten die gemessene Raumtemperatur und regeln selbst.\n\n**VT-Selbstregulierung an** · VT korrigiert die Sollwerte. Die Integration deaktiviert den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt den Offset auf 0 °C.",
         "data": {
           "manage": "Ally-Profil automatisch pflegen",
-          "radiator_covered": "Raumsensormodus (Radiator covered)",
-          "load_balancing_enable": "Lastverteilung (nur mit eigenem Koordinator)",
+          "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
+          "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
           "adaptation_run_settings": "Automatische Ventilanpassung",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
-          "controller": "Regelmodus"
+          "controller": "Wann soll die Integration aktiv sein?"
+        },
+        "data_description": {
+          "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
+          "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
+          "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
+          "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
+          "adaptation_run_settings": "Erlaubt dem Ally, die Ventilkennlinie nachts zu ermitteln.",
+          "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
+          "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
+          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
         }
       }
     },
@@ -34,18 +44,44 @@
   "options": {
     "step": {
       "init": {
-        "title": "Profil für alle Ally dieses Raums",
-        "description": "auto folgt der VT-Selbstregulierung. Bei ally oder vt pausiert die Integration, falls VT anders eingestellt ist. Im VT-Betrieb werden externer Sensor, Raumsensormodus und Lastverteilung deaktiviert und der Offset auf 0 gesetzt, auch ohne Profilpflege. Die weiteren Felder gelten nur im Ally-Betrieb. Ohne Profilpflege wird dort nur die Temperatur gesendet.",
+        "title": "Danfoss Ally im Raum einrichten",
+        "description": "Die Solltemperatur kommt immer von Versatile Thermostat (VT). Die Auswahl hier ändert keine VT-Einstellung.\n\n**VT-Selbstregulierung aus** · Die Ally erhalten die gemessene Raumtemperatur und regeln selbst.\n\n**VT-Selbstregulierung an** · VT korrigiert die Sollwerte. Die Integration deaktiviert den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt den Offset auf 0 °C.",
         "data": {
           "manage": "Ally-Profil automatisch pflegen",
-          "radiator_covered": "Raumsensormodus (Radiator covered)",
-          "load_balancing_enable": "Lastverteilung (nur mit eigenem Koordinator)",
+          "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
+          "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
           "adaptation_run_settings": "Automatische Ventilanpassung",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
-          "controller": "Regelmodus"
+          "controller": "Wann soll die Integration aktiv sein?"
+        },
+        "data_description": {
+          "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
+          "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
+          "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
+          "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
+          "adaptation_run_settings": "Erlaubt dem Ally, die Ventilkennlinie nachts zu ermitteln.",
+          "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
+          "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
+          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
         }
+      }
+    }
+  },
+  "selector": {
+    "controller": {
+      "options": {
+        "auto": "Automatisch wechseln (empfohlen)",
+        "ally": "Nur bei ausgeschalteter VT-Selbstregulierung",
+        "vt": "Nur bei aktiver VT-Selbstregulierung"
+      }
+    },
+    "heating_system_mode": {
+      "options": {
+        "auto_system": "Automatische Heizsystemwahl",
+        "boiler_heating": "Kesselbetrieb",
+        "default_heating": "Standardbetrieb"
       }
     }
   }
