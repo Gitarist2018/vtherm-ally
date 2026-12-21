@@ -40,6 +40,19 @@ def profile(options):
             fields[field] = selector.NumberSelector(
                 selector.NumberSelectorConfig(min=low, max=high, step=step)
             )
+    fields.update(
+        {
+            vol.Required("scheduled", default=options.get("scheduled", False)): bool,
+            vol.Required(
+                "run_time", default=options.get("run_time", "09:00:00")
+            ): selector.TimeSelector(),
+            vol.Required("retry", default=options.get("retry", True)): bool,
+            vol.Required("attempts", default=int(options.get("attempts", 3))): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=7)
+            ),
+            vol.Required("notify", default=options.get("notify", True)): bool,
+        }
+    )
     return vol.Schema(fields)
 
 

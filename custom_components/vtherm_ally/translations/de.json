@@ -16,21 +16,31 @@
           "manage": "Ally-Profil automatisch pflegen",
           "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
           "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
-          "adaptation_run_settings": "Automatische Ventilanpassung",
+          "adaptation_run_settings": "Danfoss-Nachtadaption",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
-          "controller": "Wann soll die Integration aktiv sein?"
+          "controller": "Wann soll die Integration aktiv sein?",
+          "scheduled": "Ventiladaption zur Wunschzeit starten",
+          "run_time": "Startzeit für die Ventiladaption",
+          "retry": "Am nächsten Tag erneut versuchen",
+          "attempts": "Höchstzahl der Versuche pro Ventil",
+          "notify": "Fehler in Home Assistant melden"
         },
         "data_description": {
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
           "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
-          "adaptation_run_settings": "Erlaubt dem Ally, die Ventilkennlinie nachts zu ermitteln.",
+          "adaptation_run_settings": "Bei aktiver Zeitsteuerung hat der Tagesplan Vorrang und die Nachtadaption wird abgeschaltet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
-          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
+          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung.",
+          "scheduled": "Für beide Regelmodi. Startet nur bei fehlender oder verlorener Ventilkennlinie. Heizwasser muss verfügbar sein. Der Heizkörper kann warm werden.",
+          "run_time": "Ortszeit von Home Assistant, minutengenau. Wähle drei Stunden ohne Sollwertwechsel.",
+          "retry": "Ohne Haken erfolgt nur ein Versuch je Ventil.",
+          "attempts": "1 bis 7 einschließlich des ersten Versuchs. Die Zählung bleibt nach Neustarts erhalten.",
+          "notify": "Meldung bei fehlenden Entitäten zur Startzeit, fehlgeschlagenem Start oder ausbleibender Bestätigung nach 3 Stunden und 5 Minuten."
         }
       }
     },
@@ -50,21 +60,31 @@
           "manage": "Ally-Profil automatisch pflegen",
           "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
           "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
-          "adaptation_run_settings": "Automatische Ventilanpassung",
+          "adaptation_run_settings": "Danfoss-Nachtadaption",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
-          "controller": "Wann soll die Integration aktiv sein?"
+          "controller": "Wann soll die Integration aktiv sein?",
+          "scheduled": "Ventiladaption zur Wunschzeit starten",
+          "run_time": "Startzeit für die Ventiladaption",
+          "retry": "Am nächsten Tag erneut versuchen",
+          "attempts": "Höchstzahl der Versuche pro Ventil",
+          "notify": "Fehler in Home Assistant melden"
         },
         "data_description": {
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
           "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
-          "adaptation_run_settings": "Erlaubt dem Ally, die Ventilkennlinie nachts zu ermitteln.",
+          "adaptation_run_settings": "Bei aktiver Zeitsteuerung hat der Tagesplan Vorrang und die Nachtadaption wird abgeschaltet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
-          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
+          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung.",
+          "scheduled": "Für beide Regelmodi. Startet nur bei fehlender oder verlorener Ventilkennlinie. Heizwasser muss verfügbar sein. Der Heizkörper kann warm werden.",
+          "run_time": "Ortszeit von Home Assistant, minutengenau. Wähle drei Stunden ohne Sollwertwechsel.",
+          "retry": "Ohne Haken erfolgt nur ein Versuch je Ventil.",
+          "attempts": "1 bis 7 einschließlich des ersten Versuchs. Die Zählung bleibt nach Neustarts erhalten.",
+          "notify": "Meldung bei fehlenden Entitäten zur Startzeit, fehlgeschlagenem Start oder ausbleibender Bestätigung nach 3 Stunden und 5 Minuten."
         }
       }
     }

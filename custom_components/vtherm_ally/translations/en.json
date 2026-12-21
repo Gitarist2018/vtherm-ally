@@ -16,21 +16,31 @@
           "manage": "Maintain Ally profile",
           "radiator_covered": "Use only the external room temperature",
           "load_balancing_enable": "Share the heating load",
-          "adaptation_run_settings": "Automatic adaptation",
+          "adaptation_run_settings": "Danfoss overnight adaptation",
           "algorithm_scale_factor": "Algorithm scale (1 fast, 10 slow)",
           "regulation_setpoint_offset": "Setpoint offset (°C)",
           "heating_system_mode": "Heating system",
-          "controller": "When should the integration run?"
+          "controller": "When should the integration run?",
+          "scheduled": "Schedule valve adaptation",
+          "run_time": "Adaptation start time",
+          "retry": "Retry the next day",
+          "attempts": "Maximum attempts per valve",
+          "notify": "Notify in Home Assistant on failure"
         },
         "data_description": {
           "controller": "Automatic follows both states. A fixed choice pauses writes in the other state and leaves previous settings in place.",
           "manage": "Applies only when VT self-regulation is off. Checks the settings below every five minutes and corrects differences. Uncheck to send only the room temperature.",
           "radiator_covered": "When off, the valve uses the room reading to correct its internal sensor.",
           "load_balancing_enable": "Enable only if another service regularly sends the average heating load to all valves.",
-          "adaptation_run_settings": "Allows the valve to learn its characteristics overnight.",
+          "adaptation_run_settings": "Scheduling overrides this setting and disables overnight adaptation.",
           "algorithm_scale_factor": "Lower values give a faster response.",
           "regulation_setpoint_offset": "Zero leaves the target unchanged.",
-          "heating_system_mode": "This controls the heating system profile independently of VT self-regulation."
+          "heating_system_mode": "This controls the heating system profile independently of VT self-regulation.",
+          "scheduled": "Works in both control modes. Only starts for missing or lost valve characteristics. Hot water must be available. The radiator may get warm.",
+          "run_time": "Home Assistant local time, ignoring seconds. Allow three hours without setpoint changes.",
+          "retry": "When disabled, only one attempt is made per valve.",
+          "attempts": "1 to 7, including the first attempt. Counts survive restarts.",
+          "notify": "Reports missing entities at start time, failed commands and missing confirmation after 3 hours and 5 minutes."
         }
       }
     },
@@ -50,21 +60,31 @@
           "manage": "Maintain Ally profile",
           "radiator_covered": "Use only the external room temperature",
           "load_balancing_enable": "Share the heating load",
-          "adaptation_run_settings": "Automatic adaptation",
+          "adaptation_run_settings": "Danfoss overnight adaptation",
           "algorithm_scale_factor": "Algorithm scale (1 fast, 10 slow)",
           "regulation_setpoint_offset": "Setpoint offset (°C)",
           "heating_system_mode": "Heating system",
-          "controller": "When should the integration run?"
+          "controller": "When should the integration run?",
+          "scheduled": "Schedule valve adaptation",
+          "run_time": "Adaptation start time",
+          "retry": "Retry the next day",
+          "attempts": "Maximum attempts per valve",
+          "notify": "Notify in Home Assistant on failure"
         },
         "data_description": {
           "controller": "Automatic follows both states. A fixed choice pauses writes in the other state and leaves previous settings in place.",
           "manage": "Applies only when VT self-regulation is off. Checks the settings below every five minutes and corrects differences. Uncheck to send only the room temperature.",
           "radiator_covered": "When off, the valve uses the room reading to correct its internal sensor.",
           "load_balancing_enable": "Enable only if another service regularly sends the average heating load to all valves.",
-          "adaptation_run_settings": "Allows the valve to learn its characteristics overnight.",
+          "adaptation_run_settings": "Scheduling overrides this setting and disables overnight adaptation.",
           "algorithm_scale_factor": "Lower values give a faster response.",
           "regulation_setpoint_offset": "Zero leaves the target unchanged.",
-          "heating_system_mode": "This controls the heating system profile independently of VT self-regulation."
+          "heating_system_mode": "This controls the heating system profile independently of VT self-regulation.",
+          "scheduled": "Works in both control modes. Only starts for missing or lost valve characteristics. Hot water must be available. The radiator may get warm.",
+          "run_time": "Home Assistant local time, ignoring seconds. Allow three hours without setpoint changes.",
+          "retry": "When disabled, only one attempt is made per valve.",
+          "attempts": "1 to 7, including the first attempt. Counts survive restarts.",
+          "notify": "Reports missing entities at start time, failed commands and missing confirmation after 3 hours and 5 minutes."
         }
       }
     }

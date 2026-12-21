@@ -49,6 +49,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
                     device_id=name, platform="mqtt", entity_id=entity, disabled_by=None
                 )
                 self.states[entity] = N(
+                    entity_id=entity,
                     state=("on" if value else "off")
                     if domain == "switch"
                     else str(value),
@@ -191,3 +192,84 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             self.manager.stop_listening()
             self.assertFalse(self.manager.sent)
             self.assertEqual(later.return_value.call_count, 4)
+
+    def schedule(self):
+        entry = self.factory.rooms["room"]
+        entry.title = "Room"
+        entry.options.update(scheduled=True, run_time="09:00:00")
+        self.manager.hass.config = N(language="de")
+        self.manager.hass.config_entries = N(
+            async_update_entry=lambda e, data: setattr(e, "data", data)
+        )
+        for name in "ab":
+            for domain, key, value in [
+                ("sensor", "status", "none"),
+                ("select", "control", "idle"),
+            ]:
+                entity = f"{domain}.{name}_adaptation_run_{key}"
+                self.items[entity] = N(
+                    device_id=name, platform="mqtt", entity_id=entity, disabled_by=None
+                )
+                self.states[entity] = N(
+                    entity_id=entity,
+                    state=value,
+                    attributes={"options": ["idle", "initiate_adaptation"]},
+                )
+        return entry
+
+    async def at(self, day, hour=9, minute=0):
+        app.dt.now.return_value = datetime(2026, 12, day, hour, minute, tzinfo=UTC)
+        self.send.reset_mock()
+        await self.manager.adapt_tick(None)
+        return [c.args for c in self.send.call_args_list]
+
+    async def test_daily_schedule(self):
+        entry = self.schedule()
+        self.assertEqual(len(await self.at(22, 8, 59)), 2)
+        for name in "ab":
+            self.states[f"switch.{name}_adaptation_run_settings"].state = "off"
+        calls = await self.at(22)
+        self.assertEqual([x[2]["option"] for x in calls], ["initiate_adaptation"] * 2)
+        fresh = self.factory.create(self.manager.vt)
+        fresh.post_init(self.manager.info)
+        self.manager = self.factory.managers["room"] = fresh
+        self.assertEqual(await self.at(22), [])
+        self.states["sensor.a_adaptation_run_status"].state = "found"
+        self.assertEqual(await self.at(22, 12, 4), [])
+        self.assertEqual(
+            [c[0] for c in await self.at(22, 12, 5)], ["persistent_notification"]
+        )
+        for d in (23, 24):
+            self.assertEqual(
+                [c[2]["entity_id"] for c in await self.at(d)],
+                ["select.b_adaptation_run_control"],
+            )
+            await self.at(d, 13)
+        self.assertEqual(await self.at(25), [])
+        entry.options["scheduled"] = False
+        self.assertEqual([c[1] for c in await self.at(25, 10)], ["turn_on", "turn_on"])
+        self.assertFalse(entry.data["adaptations"])
+
+    async def test_scheduled_guards(self):
+        entry = self.schedule()
+        entry.options["notify"] = False
+        for status in (
+            "found",
+            "in_progress",
+            "lost_in_progress",
+            "unknown",
+            "unavailable",
+        ):
+            for name in "ab":
+                self.states[f"sensor.{name}_adaptation_run_status"].state = status
+            self.assertFalse(any(c[0] == "select" for c in await self.at(22)))
+
+    async def test_lost_no_retry(self):
+        entry = self.schedule()
+        entry.options.update(retry=False, notify=False, run_time="10:15:00")
+        self.states["sensor.a_adaptation_run_status"].state = "lost"
+        self.states["sensor.b_adaptation_run_status"].state = "in_progress"
+        self.assertFalse(any(c[0] == "select" for c in await self.at(22)))
+        self.assertEqual(sum(c[0] == "select" for c in await self.at(22, 10, 15)), 1)
+        await self.at(22, 14)
+        self.assertFalse(any(c[0] == "select" for c in await self.at(23, 10, 15)))

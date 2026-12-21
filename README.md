@@ -1,7 +1,7 @@
 # vtherm-ally
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.2 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.3 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -46,3 +46,15 @@ Add this repository to HACS as an integration, install main and restart HA. Disa
 ## Development
 
 Run `python3.13 -m unittest discover -s tests -v` from the repository root. Tests use simulated entities. See [Zigbee2MQTT](https://www.zigbee2mqtt.io/devices/014G2461.html) and [VTherm API](https://github.com/jmcollin78/vtherm_api).
+
+## Zeitgesteuerte Ventiladaption ab 0.1.3
+
+Unter **Einstellungen → Geräte & Dienste → VTherm Ally → Konfigurieren** die Zeitsteuerung je Raum einschalten. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
+
+- Wähle eine Uhrzeit mit warmem Heizwasser und drei Stunden ohne Änderungen der Solltemperatur. Voreinstellung 09:00 Uhr Ortszeit, Sekunden werden ignoriert. Während des Tests kann der Heizkörper vorübergehend warm werden. Die Integration verändert dafür keine VT-Zeitpläne.
+- Pro Ventil wird nur bei `none` oder `lost` gestartet. `found` bedeutet Erfolg. Laufende Tests werden weder neu gestartet noch abgebrochen. Bei ausgeschaltetem Home Assistant gibt es keinen nachträglichen Start außerhalb der gewählten Minute.
+- Die MQTT-Entitäten mit den Endungen `adaptation_run_status` (sensor), `adaptation_run_control` (select) und `adaptation_run_settings` (switch) müssen aktiviert sein. Fehlende Werte werden übersprungen. Bei fehlender Geräteerkennung die Entitäten manuell prüfen.
+- Ohne bestätigten Erfolg nach 3 Stunden und 5 Minuten erscheint optional eine dauerhafte HA-Meldung. Bei weiterhin fehlender Kennlinie wird am nächsten Tag erneut versucht. Standard sind maximal drei Starts je Ventil einschließlich des ersten. Fehlende Entitäten zählen nicht als Start. Ein bestätigter Erfolg beendet die Serie.
+- Zum Zurücksetzen die Zeitsteuerung ausschalten und bei verfügbaren Geräten mindestens eine Minute warten. Die vorherige Einstellung der Nachtadaption wird wiederhergestellt. Anschließend gilt die normale Profilpflege. Vor dem Entfernen der Integration die Wiederherstellung prüfen.
+
+**English:** Optional scheduling overrides overnight adaptation independently of profile management. Defaults to 09:00 local time, up to three daily attempts per valve, with persistent HA notifications on failure. Only missing or lost valve characteristics trigger a run. Keep heating water available and setpoints stable for three hours. Disable scheduling and allow one minute for restoration before removing the integration.

@@ -33,6 +33,10 @@ def resolve(ids, key):
         if isinstance(value, str)
         else "number"
     )
+    if key == "adaptation_run_control":
+        domain = "select"
+    if key == "adaptation_run_status":
+        domain = "sensor"
     found = [
         i for i in ids if re.fullmatch(domain + r"\.(?:.*_)?" + key + r"(?:_\d+)?", i)
     ]

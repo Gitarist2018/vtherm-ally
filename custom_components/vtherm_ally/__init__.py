@@ -11,12 +11,14 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
+    async_track_time_change,
     async_track_time_interval,
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt
 from vtherm_api import VThermAPI
 
+from .adaptation import NIGHT, process
 from .logic import (
     DOMAIN,
     EXTERNAL,
@@ -85,6 +87,7 @@ class Manager:
         self.key = runtime.unique_id
         self.listeners = []
         self.task = None
+        self.adapt_task = None
         self.info = {}
         self.warned = set()
         self.sent = {}
@@ -112,6 +115,8 @@ class Manager:
         if old:
             old.stop_listening()
         self.factory.managers[self.key] = self
+        self.add_listener(async_track_time_change(self.hass, self.adapt_tick, second=0))
+        self.add_listener(async_call_later(self.hass, 1, self.adapt_tick))
         self.add_listener(async_call_later(self.hass, 0, self.tick))
         self.add_listener(
             async_track_state_change_event(
@@ -122,7 +127,31 @@ class Manager:
             async_track_time_interval(self.hass, self.tick, timedelta(minutes=5))
         )
 
+    async def adapt_tick(self, _now):
+        if (
+            self.adapt_task
+            or not self.is_configured
+            or self.factory.managers.get(self.key) is not self
+        ):
+            return
+        entry = self.factory.rooms[self.key]
+        if not entry.options.get("scheduled") and not entry.data.get("adaptations"):
+            return
+        self.adapt_task = asyncio.current_task()
+        try:
+            now = dt.now()
+            targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
+            registry = er.async_get(self.hass)
+            for sensor, ids in targets.items():
+                target = registry.async_get(sensor)
+                if target and target.device_id:
+                    await process(self, entry, target.device_id, ids, now)
+        finally:
+            self.adapt_task = None
+
     def stop_listening(self):
+        if self.adapt_task and self.adapt_task is not asyncio.current_task():
+            self.adapt_task.cancel()
         if self.factory.managers.get(self.key) is self:
             self.factory.managers.pop(self.key, None)
         for sensor in list(self.sent):
@@ -266,6 +295,10 @@ class Manager:
             if not profile:
                 continue
             for key, default in profile_values(mode, cfg).items():
+                if key == NIGHT and (
+                    entry.options.get("scheduled") or entry.data.get("adaptations")
+                ):
+                    continue
                 target = resolve(ids, key)
                 current = self.hass.states.get(target) if target else None
                 if not current:
