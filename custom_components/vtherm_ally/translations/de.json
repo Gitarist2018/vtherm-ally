@@ -77,13 +77,6 @@
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Raum konfigurieren",
-        "menu_options": {
-          "profile": "Heizbetrieb und Raumtemperatur",
-          "adaptation": "Ventile einlernen (Ersteinrichtung)"
-        }
-      },
       "profile": {
         "title": "Heizbetrieb und Raumtemperatur",
         "description": "Die Solltemperatur kommt immer von Versatile Thermostat (VT). Die Auswahl hier ändert keine VT-Einstellung.\n\n**VT-Selbstregulierung aus** · Die Ally erhalten die gemessene Raumtemperatur und regeln selbst.\n\n**VT-Selbstregulierung an** · VT korrigiert die Sollwerte. Die Integration deaktiviert den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt den Offset auf 0 °C.",
@@ -140,6 +133,17 @@
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
           "attempts": "Gilt nur bei aktivierter Wiederholung. 3 bedeutet ein erster Test und höchstens zwei weitere an den Folgetagen. Ein Neustart setzt den Zähler nicht zurück.",
           "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
+        }
+      },
+      "navigation": {
+        "title": "Raum konfigurieren",
+        "menu_options": {
+          "profile": "Heizbetrieb und Raumtemperatur",
+          "adaptation": "Ventile einlernen (Ersteinrichtung)"
+        },
+        "menu_option_descriptions": {
+          "profile": "Regelmodus, Raumfühler und Heizkörperprofil",
+          "adaptation": "Einlernzeit und Wiederholungen für neue Ventile"
         }
       }
     }

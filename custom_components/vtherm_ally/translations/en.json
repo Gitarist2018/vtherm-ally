@@ -77,13 +77,6 @@
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Configure room",
-        "menu_options": {
-          "profile": "Heating and room temperature",
-          "adaptation": "Valve adaptation (initial setup)"
-        }
-      },
       "profile": {
         "title": "Heating and room temperature",
         "description": "Versatile Thermostat (VT) always sets the target. This choice never changes VT settings.\n\n**VT self-regulation off** · The valves receive the room temperature and regulate locally.\n\n**VT self-regulation on** · VT adjusts the targets. The integration disables the external reading, covered mode and load balancing and resets the offset to zero.",
@@ -140,6 +133,17 @@
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
           "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",
           "notify": "Reports missing test data, failed starts or no confirmation after 3 hours and 5 minutes."
+        }
+      },
+      "navigation": {
+        "title": "Configure room",
+        "menu_options": {
+          "profile": "Heating and room temperature",
+          "adaptation": "Valve adaptation (initial setup)"
+        },
+        "menu_option_descriptions": {
+          "profile": "Control mode, room sensor and valve profile",
+          "adaptation": "Schedule and retries for new valves"
         }
       }
     }

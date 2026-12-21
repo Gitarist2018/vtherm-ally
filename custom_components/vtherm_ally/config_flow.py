@@ -165,8 +165,21 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
 class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         self.pending = dict(self.config_entry.options)
+        return await self.async_step_navigation()
+
+    async def async_step_navigation(self, user_input=None):
+        # Inline labels also work with translations cached from pre-menu releases.
+        german = self.hass.config.language.startswith("de")
         return self.async_show_menu(
-            step_id="init", menu_options=["profile", "adaptation"]
+            step_id="navigation",
+            menu_options={
+                "profile": "Heizbetrieb und Raumtemperatur"
+                if german
+                else "Heating and room temperature",
+                "adaptation": "Ventile einlernen (Ersteinrichtung)"
+                if german
+                else "Valve adaptation (initial setup)",
+            },
         )
 
     async def async_step_profile(self, user_input=None):

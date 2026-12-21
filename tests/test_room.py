@@ -301,6 +301,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
                 "custom_components.vtherm_ally.config_flow"
             )
         self.flow = self.flows.AllyOptions()
+        self.flow.hass = N(config=N(language="de"))
         self.flow.config_entry = N(
             options={
                 "scheduled": True,
@@ -312,7 +313,14 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_preserve_time(self):
         menu = await self.flow.async_step_init()
-        self.assertEqual(menu["menu_options"], ["profile", "adaptation"])
+        self.assertEqual(menu["step_id"], "navigation")
+        self.assertEqual(
+            menu["menu_options"],
+            {
+                "profile": "Heizbetrieb und Raumtemperatur",
+                "adaptation": "Ventile einlernen (Ersteinrichtung)",
+            },
+        )
         result = await self.flow.async_step_profile({"manage": False})
         self.assertEqual(result["data"]["run_time"], "06:30:00")
         self.assertTrue(result["data"]["scheduled"])
@@ -335,3 +343,14 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(step["step_id"], "schedule")
         result = await flow.async_step_schedule({"run_time": "06:30:00"})
         self.assertTrue(result["options"]["scheduled"])
+
+    async def test_menu_english(self):
+        self.flow.hass.config.language = "en"
+        menu = await self.flow.async_step_init()
+        self.assertEqual(
+            menu["menu_options"],
+            {
+                "profile": "Heating and room temperature",
+                "adaptation": "Valve adaptation (initial setup)",
+            },
+        )
