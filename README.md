@@ -1,7 +1,10 @@
-# vtherm-ally
+# <img src="custom_components/vtherm_ally/brand/icon.png" width="48" alt=""> VTherm Ally for Versatile Thermostat
+
+Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.com/jmcollin78/versatile_thermostat). Kein offizieller Bestandteil des Projekts.
+
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.4 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.5 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -60,3 +63,7 @@ Unter **Einstellungen → Geräte & Dienste → VTherm Ally → Konfigurieren �
 - Zum Zurücksetzen die Zeitsteuerung ausschalten und bei verfügbaren Geräten mindestens eine Minute warten. Die vorherige Einstellung der Nachtadaption wird wiederhergestellt. Anschließend gilt die normale Profilpflege. Vor dem Entfernen der Integration die Wiederherstellung prüfen.
 
 **English:** Optional scheduling overrides overnight adaptation independently of profile management. Defaults to 09:00 local time, up to three daily attempts per valve, with persistent HA notifications on failure. Only missing or lost valve characteristics trigger a run. Keep heating water available and setpoints stable for three hours. Disable scheduling and allow one minute for restoration before removing the integration.
+
+## Icon credits
+
+The original Versatile Thermostat icons are used unchanged. © 2022 Jean-Marc Collin. Logo inspired by @Krzysztonek ([PR #1825](https://github.com/jmcollin78/versatile_thermostat/pull/1825)). [MIT license and attribution](custom_components/vtherm_ally/brand/LICENSE.txt). This independent community extension is not an official release of Versatile Thermostat.

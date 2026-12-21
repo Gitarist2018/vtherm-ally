@@ -1,10 +1,10 @@
 {
-  "title": "VTherm Ally",
+  "title": "VTherm Ally für Versatile Thermostat",
   "config": {
     "step": {
       "user": {
         "title": "Raum auswählen",
-        "description": "Vorher den bisherigen Blueprint, Ally Quirk und die VT-Gerätesynchronisierung deaktivieren. Der Raum wird beim Einrichten neu geladen.",
+        "description": "Eigenständige Community-Erweiterung für Versatile Thermostat. Vorher den bisherigen Blueprint, Ally Quirk und die VT-Gerätesynchronisierung deaktivieren. Der Raum wird beim Einrichten neu geladen.",
         "data": {
           "thermostat": "Versatile Thermostat"
         }

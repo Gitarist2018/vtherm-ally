@@ -1,10 +1,10 @@
 {
-  "title": "VTherm Ally",
+  "title": "VTherm Ally for Versatile Thermostat",
   "config": {
     "step": {
       "user": {
         "title": "Select a room",
-        "description": "Disable the previous blueprint, Ally quirk and VT device temperature sync first. Setup reloads the room.",
+        "description": "Independent community extension for Versatile Thermostat. Disable the previous blueprint, Ally quirk and VT device temperature sync first. Setup reloads the room.",
         "data": {
           "thermostat": "Versatile Thermostat"
         }

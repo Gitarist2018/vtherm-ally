@@ -1,1 +1,4 @@
-{"name":"VTherm Ally","homeassistant":"2026.9.0"}
+{
+  "name": "VTherm Ally for Versatile Thermostat",
+  "homeassistant": "2026.9.0"
+}
