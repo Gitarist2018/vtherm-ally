@@ -3,11 +3,16 @@
 import asyncio
 import logging
 from datetime import timedelta
+from time import monotonic
 
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.event import async_call_later, async_track_time_interval
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt
 from vtherm_api import VThermAPI
@@ -82,6 +87,10 @@ class Manager:
         self.task = None
         self.info = {}
         self.warned = set()
+        self.sent = {}
+        self.timers = {}
+        self.pending_profile = False
+        self.pending_temp = False
 
     @property
     def is_configured(self):
@@ -103,7 +112,12 @@ class Manager:
         if old:
             old.stop_listening()
         self.factory.managers[self.key] = self
-        self.add_listener(async_call_later(self.hass, 20, self.tick))
+        self.add_listener(async_call_later(self.hass, 0, self.tick))
+        self.add_listener(
+            async_track_state_change_event(
+                self.hass, [self.vt.entity_id], self.temperature_event
+            )
+        )
         self.add_listener(
             async_track_time_interval(self.hass, self.tick, timedelta(minutes=5))
         )
@@ -111,6 +125,8 @@ class Manager:
     def stop_listening(self):
         if self.factory.managers.get(self.key) is self:
             self.factory.managers.pop(self.key, None)
+        for sensor in list(self.sent):
+            self.forget(sensor)
         while self.listeners:
             self.listeners.pop()()
         if self.task and self.task is not asyncio.current_task():
@@ -133,20 +149,47 @@ class Manager:
             _LOG.exception("Ally write failed for %s", data["entity_id"])
             return False
 
+    def forget(self, sensor):
+        self.sent.pop(sensor, None)
+        for cancel in self.timers.pop(sensor, []):
+            cancel()
+
+    def remember(self, sensor, value, started):
+        self.forget(sensor)
+        self.sent[sensor] = (value, started)
+        # Re-read VT at both deadlines. Never queue a potentially stale reading.
+        self.timers[sensor] = [
+            async_call_later(
+                self.hass, max(0, started + delay - monotonic()), self.temperature_event
+            )
+            for delay in (300, 1500)
+        ]
+
+    async def temperature_event(self, event):
+        await self.run(False)
+
     async def tick(self, now):
-        if (
-            self.task
-            or not self.is_configured
-            or self.factory.managers.get(self.key) is not self
-        ):
+        await self.run(True)
+
+    async def run(self, profile):
+        if not self.is_configured or self.factory.managers.get(self.key) is not self:
+            return
+        if self.task:
+            self.pending_profile |= profile
+            self.pending_temp = True
             return
         self.task = asyncio.current_task()
         try:
-            await self.update()
+            while True:
+                self.pending_temp = self.pending_profile = False
+                await self.update(profile)
+                if not self.pending_temp:
+                    break
+                profile = self.pending_profile
         finally:
             self.task = None
 
-    async def update(self):
+    async def update(self, profile=True):
         entry = self.factory.rooms[self.key]
         cfg = {**entry.data, **entry.options}
         state = self.hass.states.get(self.vt.entity_id)
@@ -193,11 +236,34 @@ class Manager:
             ):
                 self.warn_once(sensor)
                 continue
-            if (
-                mode == "ally" or state.state not in ("-8000", "-8000.0")
-            ) and not await self.send(
-                "number", "set_value", {"entity_id": sensor, "value": value}
-            ):
+            if mode == "ally":
+                previous = self.sent.get(sensor)
+                started = monotonic()
+                if previous is not None:
+                    last, stamp = previous
+                    elapsed = started - stamp
+                    due = elapsed >= 1500 or (
+                        elapsed >= 300
+                        and (
+                            abs(value - last) >= 10
+                            or state.state in ("-8000", "-8000.0")
+                        )
+                    )
+                else:
+                    due = True
+                if due:
+                    if not await self.send(
+                        "number", "set_value", {"entity_id": sensor, "value": value}
+                    ):
+                        continue
+                    self.remember(sensor, value, started)
+            elif profile:
+                self.forget(sensor)
+                if state.state not in ("-8000", "-8000.0") and not await self.send(
+                    "number", "set_value", {"entity_id": sensor, "value": -8000}
+                ):
+                    continue
+            if not profile:
                 continue
             for key, default in profile_values(mode, cfg).items():
                 target = resolve(ids, key)

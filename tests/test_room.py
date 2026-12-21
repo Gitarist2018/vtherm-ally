@@ -124,3 +124,70 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(
             resolve(["number.a_" + EXTERNAL, "number.b_" + EXTERNAL], EXTERNAL)
         )
+
+    async def test_threshold_and_refresh(self):
+        with patch.object(app, "monotonic") as clock:
+            clock.return_value = 0
+            await self.manager.temperature_event(None)
+            self.assertEqual(self.send.call_count, 2)
+            for second, value, count in [
+                (299, 20.9, 2),
+                (300, 20.59, 2),
+                (301, 20.6, 4),
+                (601, 20.55, 4),
+                (1800, 20.55, 4),
+                (1801, 20.55, 6),
+            ]:
+                clock.return_value = second
+                self.manager.vt.current_temperature = value
+                await self.manager.temperature_event(None)
+                self.assertEqual(self.send.call_count, count)
+            self.assertEqual(self.send.call_args.args[2]["value"], 2055)
+
+    async def test_independent_profile(self):
+        with (
+            patch.object(app, "monotonic") as clock,
+            patch.object(app.asyncio, "sleep", new=AsyncMock()),
+        ):
+            clock.return_value = 0
+            await self.manager.temperature_event(None)
+            self.states["switch.a_radiator_covered"].state = "off"
+            self.send.reset_mock()
+            clock.return_value = 300
+            await self.manager.tick(None)
+            self.send.assert_awaited_once_with(
+                "switch",
+                "turn_on",
+                {"entity_id": "switch.a_radiator_covered"},
+                blocking=True,
+            )
+
+    async def test_one_unavailable_and_stale(self):
+        sensor = "number.a_" + EXTERNAL
+        self.states[sensor].state = "unavailable"
+        with patch.object(app, "monotonic") as clock:
+            clock.return_value = 0
+            await self.manager.temperature_event(None)
+            self.assertEqual(self.send.call_count, 1)
+            self.states[sensor].state = "-8000"
+            clock.return_value = 100
+            await self.manager.temperature_event(None)
+            self.assertEqual(self.send.call_count, 2)
+            self.assertEqual(self.send.call_args.args[2]["entity_id"], sensor)
+            self.states["climate.room"].attributes["specific_states"][
+                "last_temperature_datetime"
+            ] = "2020-01-01T00:00:00+00:00"
+            clock.return_value = 1700
+            await self.manager.temperature_event(None)
+            self.assertEqual(self.send.call_count, 2)
+
+    async def test_timers_and_cleanup(self):
+        with (
+            patch.object(app, "monotonic", return_value=0),
+            patch.object(app, "async_call_later") as later,
+        ):
+            await self.manager.temperature_event(None)
+            self.assertEqual([x.args[1] for x in later.call_args_list], [300, 1500] * 2)
+            self.manager.stop_listening()
+            self.assertFalse(self.manager.sent)
+            self.assertEqual(later.return_value.call_count, 4)

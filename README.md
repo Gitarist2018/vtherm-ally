@@ -1,7 +1,7 @@
 # vtherm-ally
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.1 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.2 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -9,8 +9,12 @@ Danfoss Ally integration for Versatile Thermostat with automatic room temperatur
 2. In HACS unter „Benutzerdefinierte Repositories“ https://github.com/Gitarist2018/vtherm-ally als **Integration** eintragen. Hauptzweig main herunterladen, Home Assistant neu starten.
 3. Zuerst nur einen Raum testen. Den bisherigen Temperatur-Blueprint für diesen Raum vollständig abschalten. Einen vorhandenen Ally-Quirk und die VT-Synchronisierung der internen Gerätetemperatur deaktivieren. Nur ein Dienst darf den externen Temperatureingang beschreiben.
 4. Unter Einstellungen → Geräte & Dienste → Integration hinzufügen **VTherm Ally** wählen. Den Raumthermostat auswählen. Der Eintrag gilt für alle erkannten Ally dieses VT. Das erstmalige Einrichten kann den Raumthermostat neu laden.
-5. Regelmodus **auto** und Profilpflege eingeschaltet lassen. Unter „Konfigurieren“ können die Werte später pro Raum angepasst werden. Nach dem Start erfolgt eine erste Prüfung nach etwa 20 Sekunden, danach alle fünf Minuten. Bei nachträglichen Optionsänderungen die nächste Prüfung abwarten.
+5. Regelmodus **auto** und Profilpflege eingeschaltet lassen. Unter „Konfigurieren“ können die Werte später pro Raum angepasst werden. Die Profilprüfung startet beim Laden und läuft danach alle fünf Minuten. Bei nachträglichen Optionsänderungen die nächste Prüfung abwarten.
 6. In Zigbee2MQTT den externen Temperaturwert und Radiator covered an jedem Ventil prüfen. Bei fehlenden Werten im HA-Protokoll nach vtherm_ally suchen. Ein nicht erkanntes Gerät kann übersprungen werden, auch wenn ein anderes Ventil im Raum funktioniert.
+
+## Temperaturübertragung ab 0.1.2
+
+Jedes Ventil erhält beim Start den ersten gültigen Messwert. Danach löst eine Abweichung von mindestens 0,1 °C zum zuletzt gesendeten Wert eine Übertragung aus, frühestens nach fünf Minuten. Nach Ablauf der Wartezeit wird der aktuelle Wert erneut geprüft. Bei gleichbleibender Temperatur erfolgt nach 25 Minuten eine Auffrischung. Ein gemeldeter Rückfall auf -8000 erlaubt eine erneute Übertragung nach der fünfminütigen Sperrzeit. Ein Moduswechsel oder Neustart beginnt einen neuen Zyklus. Messwertschutz und Geräteverfügbarkeit haben Vorrang.
 
 ## Verhalten
 
@@ -34,6 +38,8 @@ Das Gerät muss in HA als MQTT-Gerät mit Modellkennung 014G2461 und einer aktiv
 Den Raumeintrag in VTherm Ally entfernen. Änderungen am Gerät bleiben erhalten. Für die alte Automation anschließend den VT-Modus und das gewünschte Ally-Profil prüfen und den Blueprint wieder einschalten. Bei klassischer VT-Regelung zuerst im Modus auto mit aktiver VT-Selbstregulierung die Rückstellung prüfen.
 
 ## English quick start
+
+Each valve gets the first valid reading on startup, changes of at least 0.1 °C at least five minutes apart, and a refresh after 25 minutes. Profile checks run independently every five minutes.
 
 Add this repository to HACS as an integration, install main and restart HA. Disable competing temperature writers including VT device sync, the previous blueprint and any Ally quirk. Add VTherm Ally once per over_climate room. Use auto to follow VT self-regulation. With self-regulation off, temperatures are sent in centidegrees and optional settings are maintained. With self-regulation on, the external input is disabled (-8000), covered mode and load balancing are switched off and the offset is reset to zero, regardless of profile maintenance. Fixed modes pause on mismatch. Removal leaves the last device settings in place.
 
