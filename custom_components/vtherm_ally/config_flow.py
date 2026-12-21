@@ -24,6 +24,8 @@ def profile(options):
         vol.Required("manage", default=options.get("manage", True)): bool,
     }
     for key, default in DEFAULTS.items():
+        if key == "adaptation_run_settings":
+            continue
         field = vol.Required(key, default=options.get(key, default))
         if isinstance(default, bool):
             fields[field] = bool
@@ -40,9 +42,12 @@ def profile(options):
             fields[field] = selector.NumberSelector(
                 selector.NumberSelectorConfig(min=low, max=high, step=step)
             )
-    fields.update(
+    return vol.Schema(fields)
+
+
+def schedule(options):
+    return vol.Schema(
         {
-            vol.Required("scheduled", default=options.get("scheduled", False)): bool,
             vol.Required(
                 "run_time", default=options.get("run_time", "09:00:00")
             ): selector.TimeSelector(),
@@ -53,10 +58,50 @@ def profile(options):
             vol.Required("notify", default=options.get("notify", True)): bool,
         }
     )
-    return vol.Schema(fields)
 
 
-class AllyFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class AdaptationSteps:
+    """Stage options until the last screen to avoid partial changes."""
+
+    async def async_step_adaptation(self, user_input=None):
+        if user_input is not None:
+            self.pending.update(user_input)
+            if self.pending["scheduled"]:
+                return await self.async_step_schedule()
+            return await self.async_step_night()
+        return self.async_show_form(
+            step_id="adaptation",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        "scheduled", default=self.pending.get("scheduled", False)
+                    ): bool
+                }
+            ),
+            last_step=False,
+        )
+
+    async def async_step_schedule(self, user_input=None):
+        if user_input is not None:
+            return self.finish(user_input)
+        return self.async_show_form(
+            step_id="schedule", data_schema=schedule(self.pending), last_step=True
+        )
+
+    async def async_step_night(self, user_input=None):
+        if user_input is not None:
+            return self.finish(user_input)
+        key = "adaptation_run_settings"
+        return self.async_show_form(
+            step_id="night",
+            data_schema=vol.Schema(
+                {vol.Required(key, default=self.pending.get(key, True)): bool}
+            ),
+            last_step=True,
+        )
+
+
+class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
@@ -98,10 +143,18 @@ class AllyFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_profile(self, user_input=None):
         if user_input is not None:
-            return self.async_create_entry(
-                title=self.title, data={"room": self.room}, options=user_input
-            )
-        return self.async_show_form(step_id="profile", data_schema=profile({}))
+            self.pending = dict(user_input)
+            return await self.async_step_adaptation()
+        return self.async_show_form(
+            step_id="profile", data_schema=profile({}), last_step=False
+        )
+
+    def finish(self, values):
+        return self.async_create_entry(
+            title=self.title,
+            data={"room": self.room},
+            options={**self.pending, **values},
+        )
 
     @staticmethod
     @callback
@@ -109,10 +162,19 @@ class AllyFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return AllyOptions()
 
 
-class AllyOptions(config_entries.OptionsFlow):
+class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
-        if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-        return self.async_show_form(
-            step_id="init", data_schema=profile(self.config_entry.options)
+        self.pending = dict(self.config_entry.options)
+        return self.async_show_menu(
+            step_id="init", menu_options=["profile", "adaptation"]
         )
+
+    async def async_step_profile(self, user_input=None):
+        if user_input is not None:
+            return self.finish(user_input)
+        return self.async_show_form(
+            step_id="profile", data_schema=profile(self.pending), last_step=True
+        )
+
+    def finish(self, values):
+        return self.async_create_entry(title="", data={**self.pending, **values})

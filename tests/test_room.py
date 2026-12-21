@@ -273,3 +273,65 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sum(c[0] == "select" for c in await self.at(22, 10, 15)), 1)
         await self.at(22, 14)
         self.assertFalse(any(c[0] == "select" for c in await self.at(23, 10, 15)))
+
+
+class FlowTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        import importlib
+
+        class Flow:
+            def __init_subclass__(cls, **kwargs):
+                pass
+
+            def async_create_entry(self, **kwargs):
+                return kwargs
+
+            def async_show_form(self, **kwargs):
+                return kwargs
+
+            def async_show_menu(self, **kwargs):
+                return kwargs
+
+        mocks = dict(modules)
+        mocks["homeassistant.core"] = N(callback=lambda f: f)
+        mocks["homeassistant"].config_entries = N(ConfigFlow=Flow, OptionsFlow=Flow)
+        mocks["voluptuous"] = MagicMock()
+        with patch.dict(sys.modules, mocks):
+            self.flows = importlib.import_module(
+                "custom_components.vtherm_ally.config_flow"
+            )
+        self.flow = self.flows.AllyOptions()
+        self.flow.config_entry = N(
+            options={
+                "scheduled": True,
+                "run_time": "06:30:00",
+                "attempts": 3,
+                "manage": True,
+            }
+        )
+
+    async def test_preserve_time(self):
+        menu = await self.flow.async_step_init()
+        self.assertEqual(menu["menu_options"], ["profile", "adaptation"])
+        result = await self.flow.async_step_profile({"manage": False})
+        self.assertEqual(result["data"]["run_time"], "06:30:00")
+        self.assertTrue(result["data"]["scheduled"])
+
+    async def test_hide_schedule(self):
+        await self.flow.async_step_init()
+        step = await self.flow.async_step_adaptation({"scheduled": False})
+        self.assertEqual(step["step_id"], "night")
+        saved = await self.flow.async_step_night({"adaptation_run_settings": True})
+        self.assertFalse(saved["data"]["scheduled"])
+        self.assertEqual(saved["data"]["run_time"], "06:30:00")
+        self.assertTrue(saved["data"]["manage"])
+
+    async def test_first_setup(self):
+        flow = self.flows.AllyFlow()
+        flow.title = flow.room = "test"
+        step = await flow.async_step_profile({"manage": True})
+        self.assertEqual(step["step_id"], "adaptation")
+        step = await flow.async_step_adaptation({"scheduled": True})
+        self.assertEqual(step["step_id"], "schedule")
+        result = await flow.async_step_schedule({"run_time": "06:30:00"})
+        self.assertTrue(result["options"]["scheduled"])

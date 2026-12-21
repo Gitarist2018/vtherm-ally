@@ -10,37 +10,61 @@
         }
       },
       "profile": {
-        "title": "Danfoss Ally im Raum einrichten",
+        "title": "Heizbetrieb und Raumtemperatur",
         "description": "Die Solltemperatur kommt immer von Versatile Thermostat (VT). Die Auswahl hier ändert keine VT-Einstellung.\n\n**VT-Selbstregulierung aus** · Die Ally erhalten die gemessene Raumtemperatur und regeln selbst.\n\n**VT-Selbstregulierung an** · VT korrigiert die Sollwerte. Die Integration deaktiviert den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt den Offset auf 0 °C.",
         "data": {
           "manage": "Ally-Profil automatisch pflegen",
           "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
           "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
-          "adaptation_run_settings": "Danfoss-Nachtadaption",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
-          "controller": "Wann soll die Integration aktiv sein?",
-          "scheduled": "Ventiladaption zur Wunschzeit starten",
-          "run_time": "Startzeit für die Ventiladaption",
-          "retry": "Am nächsten Tag erneut versuchen",
-          "attempts": "Höchstzahl der Versuche pro Ventil",
-          "notify": "Fehler in Home Assistant melden"
+          "controller": "Wann soll die Integration aktiv sein?"
         },
         "data_description": {
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
           "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
-          "adaptation_run_settings": "Bei aktiver Zeitsteuerung hat der Tagesplan Vorrang und die Nachtadaption wird abgeschaltet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
-          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung.",
-          "scheduled": "Für beide Regelmodi. Startet nur bei fehlender oder verlorener Ventilkennlinie. Heizwasser muss verfügbar sein. Der Heizkörper kann warm werden.",
-          "run_time": "Ortszeit von Home Assistant, minutengenau. Wähle drei Stunden ohne Sollwertwechsel.",
-          "retry": "Ohne Haken erfolgt nur ein Versuch je Ventil.",
-          "attempts": "1 bis 7 einschließlich des ersten Versuchs. Die Zählung bleibt nach Neustarts erhalten.",
-          "notify": "Meldung bei fehlenden Entitäten zur Startzeit, fehlgeschlagenem Start oder ausbleibender Bestätigung nach 3 Stunden und 5 Minuten."
+          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
+        }
+      },
+      "adaptation": {
+        "title": "Ventile einlernen (Ersteinrichtung)",
+        "description": "**Im normalen Heizbetrieb ausgeschaltet lassen.**\n\nDie Zeitplanung ist hauptsächlich für die Ersteinrichtung gedacht. Sie hilft, wenn die Zentralheizung nachts zu wenig warmes Wasser für das automatische Einlernen liefert.\n\nBeim Einlernen ermittelt jeder Ally, wie sein Heizkörper auf die Ventilöffnung reagiert. Sobald alle Ventile erfolgreich eingelernt sind, kannst du die Zeitplanung wieder ausschalten. Nur bei verlorener Ventilkennlinie kann ein erneuter Test nötig werden.",
+        "data": {
+          "scheduled": "Einlernen zur Wunschzeit planen (normalerweise aus)"
+        },
+        "data_description": {
+          "scheduled": "Eingeschaltet wählst du im nächsten Schritt eine Uhrzeit, etwa nach der Nachtabsenkung. Die automatische Nachtadaption der Ally wird deaktiviert. Ausgeschaltet kannst du im nächsten Schritt die Nachtadaption einstellen."
+        }
+      },
+      "night": {
+        "title": "Nächtliches Einlernen durch Danfoss",
+        "description": "Home Assistant startet keine Tests zu einer festen Uhrzeit. Der Ally kann das Einlernen nachts selbst übernehmen, wenn warmes Heizwasser verfügbar ist.",
+        "data": {
+          "adaptation_run_settings": "Automatisches Einlernen in der Nacht erlauben"
+        },
+        "data_description": {
+          "adaptation_run_settings": "Diese Einstellung wird nur im Ally-Betrieb mit aktiver Profilpflege übertragen. Nach dem Abschalten des Zeitplans wird zunächst die vorherige Geräteeinstellung wiederhergestellt."
+        }
+      },
+      "schedule": {
+        "title": "Zeitplan für das Einlernen der Ventile",
+        "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten.",
+        "data": {
+          "run_time": "Uhrzeit für den Ventiltest",
+          "retry": "Bei ausbleibendem Erfolg am nächsten Tag erneut versuchen",
+          "attempts": "Versuche insgesamt pro Ventil",
+          "notify": "Bei Problemen in Home Assistant benachrichtigen"
+        },
+        "data_description": {
+          "run_time": "Ortszeit von Home Assistant. Plane bis zu drei Stunden mit warmem Heizwasser und gleichbleibender Solltemperatur ein. Dabei kann der Heizkörper kurz warm werden.",
+          "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
+          "attempts": "Gilt nur bei aktivierter Wiederholung. 3 bedeutet ein erster Test und höchstens zwei weitere an den Folgetagen. Ein Neustart setzt den Zähler nicht zurück.",
+          "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
         }
       }
     },
@@ -54,37 +78,68 @@
   "options": {
     "step": {
       "init": {
-        "title": "Danfoss Ally im Raum einrichten",
+        "title": "Raum konfigurieren",
+        "menu_options": {
+          "profile": "Heizbetrieb und Raumtemperatur",
+          "adaptation": "Ventile einlernen (Ersteinrichtung)"
+        }
+      },
+      "profile": {
+        "title": "Heizbetrieb und Raumtemperatur",
         "description": "Die Solltemperatur kommt immer von Versatile Thermostat (VT). Die Auswahl hier ändert keine VT-Einstellung.\n\n**VT-Selbstregulierung aus** · Die Ally erhalten die gemessene Raumtemperatur und regeln selbst.\n\n**VT-Selbstregulierung an** · VT korrigiert die Sollwerte. Die Integration deaktiviert den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt den Offset auf 0 °C.",
         "data": {
           "manage": "Ally-Profil automatisch pflegen",
           "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
           "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
-          "adaptation_run_settings": "Danfoss-Nachtadaption",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
-          "controller": "Wann soll die Integration aktiv sein?",
-          "scheduled": "Ventiladaption zur Wunschzeit starten",
-          "run_time": "Startzeit für die Ventiladaption",
-          "retry": "Am nächsten Tag erneut versuchen",
-          "attempts": "Höchstzahl der Versuche pro Ventil",
-          "notify": "Fehler in Home Assistant melden"
+          "controller": "Wann soll die Integration aktiv sein?"
         },
         "data_description": {
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
           "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
-          "adaptation_run_settings": "Bei aktiver Zeitsteuerung hat der Tagesplan Vorrang und die Nachtadaption wird abgeschaltet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
-          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung.",
-          "scheduled": "Für beide Regelmodi. Startet nur bei fehlender oder verlorener Ventilkennlinie. Heizwasser muss verfügbar sein. Der Heizkörper kann warm werden.",
-          "run_time": "Ortszeit von Home Assistant, minutengenau. Wähle drei Stunden ohne Sollwertwechsel.",
-          "retry": "Ohne Haken erfolgt nur ein Versuch je Ventil.",
-          "attempts": "1 bis 7 einschließlich des ersten Versuchs. Die Zählung bleibt nach Neustarts erhalten.",
-          "notify": "Meldung bei fehlenden Entitäten zur Startzeit, fehlgeschlagenem Start oder ausbleibender Bestätigung nach 3 Stunden und 5 Minuten."
+          "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
+        }
+      },
+      "adaptation": {
+        "title": "Ventile einlernen (Ersteinrichtung)",
+        "description": "**Im normalen Heizbetrieb ausgeschaltet lassen.**\n\nDie Zeitplanung ist hauptsächlich für die Ersteinrichtung gedacht. Sie hilft, wenn die Zentralheizung nachts zu wenig warmes Wasser für das automatische Einlernen liefert.\n\nBeim Einlernen ermittelt jeder Ally, wie sein Heizkörper auf die Ventilöffnung reagiert. Sobald alle Ventile erfolgreich eingelernt sind, kannst du die Zeitplanung wieder ausschalten. Nur bei verlorener Ventilkennlinie kann ein erneuter Test nötig werden.",
+        "data": {
+          "scheduled": "Einlernen zur Wunschzeit planen (normalerweise aus)"
+        },
+        "data_description": {
+          "scheduled": "Eingeschaltet wählst du im nächsten Schritt eine Uhrzeit, etwa nach der Nachtabsenkung. Die automatische Nachtadaption der Ally wird deaktiviert. Ausgeschaltet kannst du im nächsten Schritt die Nachtadaption einstellen."
+        }
+      },
+      "night": {
+        "title": "Nächtliches Einlernen durch Danfoss",
+        "description": "Home Assistant startet keine Tests zu einer festen Uhrzeit. Der Ally kann das Einlernen nachts selbst übernehmen, wenn warmes Heizwasser verfügbar ist.",
+        "data": {
+          "adaptation_run_settings": "Automatisches Einlernen in der Nacht erlauben"
+        },
+        "data_description": {
+          "adaptation_run_settings": "Diese Einstellung wird nur im Ally-Betrieb mit aktiver Profilpflege übertragen. Nach dem Abschalten des Zeitplans wird zunächst die vorherige Geräteeinstellung wiederhergestellt."
+        }
+      },
+      "schedule": {
+        "title": "Zeitplan für das Einlernen der Ventile",
+        "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten.",
+        "data": {
+          "run_time": "Uhrzeit für den Ventiltest",
+          "retry": "Bei ausbleibendem Erfolg am nächsten Tag erneut versuchen",
+          "attempts": "Versuche insgesamt pro Ventil",
+          "notify": "Bei Problemen in Home Assistant benachrichtigen"
+        },
+        "data_description": {
+          "run_time": "Ortszeit von Home Assistant. Plane bis zu drei Stunden mit warmem Heizwasser und gleichbleibender Solltemperatur ein. Dabei kann der Heizkörper kurz warm werden.",
+          "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
+          "attempts": "Gilt nur bei aktivierter Wiederholung. 3 bedeutet ein erster Test und höchstens zwei weitere an den Folgetagen. Ein Neustart setzt den Zähler nicht zurück.",
+          "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
         }
       }
     }
