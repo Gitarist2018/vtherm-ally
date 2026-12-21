@@ -59,7 +59,7 @@ async def process(manager, entry, device, ids, now):
                 "create",
                 {
                     "notification_id": "vtherm_ally_" + device,
-                    "title": "VTherm Ally · " + entry.title,
+                    "title": "Danfoss Ally · " + entry.title,
                     "message": f"{resolve(ids, STATUS) or device} · {reason}",
                 },
             )
