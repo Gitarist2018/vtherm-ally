@@ -1,0 +1,52 @@
+{
+  "title": "VTherm Ally",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Raum auswählen",
+        "description": "Vorher den bisherigen Blueprint, Ally Quirk und die VT-Gerätesynchronisierung deaktivieren. Der Raum wird beim Einrichten neu geladen.",
+        "data": {
+          "thermostat": "Versatile Thermostat"
+        }
+      },
+      "profile": {
+        "title": "Profil für alle Ally dieses Raums",
+        "description": "auto folgt der VT-Selbstregulierung. Bei ally oder vt pausiert die Integration, falls VT anders eingestellt ist. Im VT-Betrieb werden externer Sensor, Raumsensormodus und Lastverteilung deaktiviert und der Offset auf 0 gesetzt, auch ohne Profilpflege. Die weiteren Felder gelten nur im Ally-Betrieb. Ohne Profilpflege wird dort nur die Temperatur gesendet.",
+        "data": {
+          "manage": "Ally-Profil automatisch pflegen",
+          "radiator_covered": "Raumsensormodus (Radiator covered)",
+          "load_balancing_enable": "Lastverteilung (nur mit eigenem Koordinator)",
+          "adaptation_run_settings": "Automatische Ventilanpassung",
+          "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
+          "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
+          "heating_system_mode": "Heizsystem",
+          "controller": "Regelmodus"
+        }
+      }
+    },
+    "error": {
+      "no_ally": "Kein kompatibler MQTT-Ally mit externem Temperatureingang gefunden. VT-Zuordnung und Entitätsnamen prüfen."
+    },
+    "abort": {
+      "already_configured": "Raum bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Profil für alle Ally dieses Raums",
+        "description": "auto folgt der VT-Selbstregulierung. Bei ally oder vt pausiert die Integration, falls VT anders eingestellt ist. Im VT-Betrieb werden externer Sensor, Raumsensormodus und Lastverteilung deaktiviert und der Offset auf 0 gesetzt, auch ohne Profilpflege. Die weiteren Felder gelten nur im Ally-Betrieb. Ohne Profilpflege wird dort nur die Temperatur gesendet.",
+        "data": {
+          "manage": "Ally-Profil automatisch pflegen",
+          "radiator_covered": "Raumsensormodus (Radiator covered)",
+          "load_balancing_enable": "Lastverteilung (nur mit eigenem Koordinator)",
+          "adaptation_run_settings": "Automatische Ventilanpassung",
+          "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
+          "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
+          "heating_system_mode": "Heizsystem",
+          "controller": "Regelmodus"
+        }
+      }
+    }
+  }
+}

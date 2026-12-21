@@ -1,0 +1,13 @@
+{
+  "domain": "vtherm_ally",
+  "name": "VTherm Ally",
+  "codeowners": ["@Gitarist2018"],
+  "config_flow": true,
+  "dependencies": ["versatile_thermostat", "mqtt"],
+  "documentation": "https://github.com/Gitarist2018/vtherm-ally",
+  "integration_type": "service",
+  "issue_tracker": "https://github.com/Gitarist2018/vtherm-ally/issues",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.1.0"
+}

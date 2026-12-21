@@ -1,0 +1,52 @@
+{
+  "title": "VTherm Ally",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select a room",
+        "description": "Disable the previous blueprint, Ally quirk and VT device temperature sync first. Setup reloads the room.",
+        "data": {
+          "thermostat": "Versatile Thermostat"
+        }
+      },
+      "profile": {
+        "title": "Profile for all Ally valves in this room",
+        "description": "auto follows VT self-regulation. Fixed modes pause on mismatch. In VT mode external sensor, covered mode and load balancing are always disabled and offset reset to zero. Other fields only apply in Ally mode. With management off, Ally mode only sends temperature.",
+        "data": {
+          "manage": "Maintain Ally profile",
+          "radiator_covered": "Room sensor mode (Radiator covered)",
+          "load_balancing_enable": "Load balancing (requires separate coordinator)",
+          "adaptation_run_settings": "Automatic adaptation",
+          "algorithm_scale_factor": "Algorithm scale (1 fast, 10 slow)",
+          "regulation_setpoint_offset": "Setpoint offset (°C)",
+          "heating_system_mode": "Heating system",
+          "controller": "Control mode"
+        }
+      }
+    },
+    "error": {
+      "no_ally": "No compatible MQTT Ally with external temperature input found. Check VT assignments and entity names."
+    },
+    "abort": {
+      "already_configured": "Room already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Profile for all Ally valves in this room",
+        "description": "auto follows VT self-regulation. Fixed modes pause on mismatch. In VT mode external sensor, covered mode and load balancing are always disabled and offset reset to zero. Other fields only apply in Ally mode. With management off, Ally mode only sends temperature.",
+        "data": {
+          "manage": "Maintain Ally profile",
+          "radiator_covered": "Room sensor mode (Radiator covered)",
+          "load_balancing_enable": "Load balancing (requires separate coordinator)",
+          "adaptation_run_settings": "Automatic adaptation",
+          "algorithm_scale_factor": "Algorithm scale (1 fast, 10 slow)",
+          "regulation_setpoint_offset": "Setpoint offset (°C)",
+          "heating_system_mode": "Heating system",
+          "controller": "Control mode"
+        }
+      }
+    }
+  }
+}
