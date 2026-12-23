@@ -71,6 +71,7 @@ class Factory:
     def __init__(self):
         self.rooms = {}
         self.managers = {}
+        self.discover = {}
 
     def supports(self, thermostat):
         return thermostat.unique_id in self.rooms
@@ -121,6 +122,8 @@ class Manager:
         if old:
             old.stop_listening()
         self.factory.managers[self.key] = self
+        if discover := self.factory.discover.get(self.key):
+            discover(self)
         targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
         statuses = [e for ids in targets.values() if (e := resolve(ids, STATUS))]
         if statuses:
@@ -152,7 +155,10 @@ class Manager:
         self.adapt_task = asyncio.current_task()
         try:
             now = dt.now()
+            manual = self.guard.manual
             await self.guard.check(now)
+            if manual:
+                return
             targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
             registry = er.async_get(self.hass)
             for sensor, ids in targets.items():
@@ -470,11 +476,14 @@ async def async_setup_entry(hass, entry):
                 entry.title,
             )
 
+    await hass.config_entries.async_forward_entry_setups(entry, ["button"])
     entry.async_on_unload(async_at_started(hass, attach))
     return True
 
 
 async def async_unload_entry(hass, entry):
+    if not await hass.config_entries.async_unload_platforms(entry, ["button"]):
+        return False
     factory = hass.data[DOMAIN]
     key = entry.data["room"]
     manager = factory.managers.get(key)

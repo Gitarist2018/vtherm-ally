@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from . import valves
+from .immediate import choices, start_now
 from .logic import DEFAULTS, DOMAIN, MODES, load_mode
 
 
@@ -197,10 +198,36 @@ class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
                 "profile": "Heizbetrieb und Raumtemperatur"
                 if german
                 else "Heating and room temperature",
+                "start_now": "Jetzt einlernen (mit VT-Pause)"
+                if german else "Calibrate now (pause VT)",
                 "adaptation": "Ventile einlernen (Ersteinrichtung)"
                 if german
                 else "Valve adaptation (initial setup)",
             },
+        )
+
+    async def async_step_start_now(self, user_input=None):
+        factory = self.hass.data.get(DOMAIN)
+        manager = factory.managers.get(self.config_entry.data["room"]) if factory else None
+        available = list(choices(manager)) if manager else []
+        if not available:
+            return self.async_abort(reason="not_ready")
+        if user_input is not None:
+            result = await start_now(manager, user_input.get("targets", []))
+            if result:
+                return self.async_abort(reason=result)
+            return self.finish({})
+        return self.async_show_form(
+            step_id="start_now",
+            data_schema=vol.Schema({
+                vol.Required("targets"): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="climate", integration="mqtt", multiple=True,
+                        include_entities=available,
+                    )
+                )
+            }),
+            last_step=True,
         )
 
     async def async_step_profile(self, user_input=None):

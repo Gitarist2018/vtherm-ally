@@ -1,4 +1,4 @@
-"""Optional whole-room VT command gate for scheduled commissioning."""
+"""Optional whole-room VT command gate for commissioning."""
 
 import asyncio
 import logging
@@ -24,6 +24,32 @@ class RoomGuard:
     @property
     def active(self):
         return self.entering or bool(self.entry and self.entry.data.get(KEY))
+
+    @property
+    def manual(self):
+        return bool(self.entry and self.entry.data.get(KEY, {}).get("manual"))
+
+    def track_manual(self, statuses):
+        self.store({**self.entry.data[KEY], "manual": True, "statuses": statuses})
+
+    async def report(self, record, released):
+        de = self.manager.hass.config.language.startswith("de")
+        lines = []
+        for entity in record["statuses"]:
+            state = self.manager.hass.states.get(entity)
+            result = state.state if state else "unknown"
+            if result == "found":
+                label = "Erfolgreich eingelernt" if de else "Calibration successful"
+            else:
+                label = "Kein Erfolg bestätigt" if de else "Success unconfirmed"
+            lines.append(f"{entity} — {label} ({result})")
+        if not released:
+            lines.append("VT-Sperre prüfen." if de else "Check VT inhibition.")
+        await self.manager.send("persistent_notification", "create", {
+            "notification_id": "vtherm_ally_now_" + self.manager.key,
+            "title": "Danfoss Ally · " + self.entry.title,
+            "message": "\n\n".join(lines),
+        })
 
     def store(self, record):
         data = dict(self.entry.data)
@@ -103,6 +129,8 @@ class RoomGuard:
             elif self.snapshot().get("inhibited"):
                 _LOG.warning("%s: VT pause changed, leaving it untouched", vt)
             self.store(None)
+            if record.get("manual"):
+                await self.report(record, not (self.snapshot() or {}).get("inhibited"))
             self.manager.load_sent.clear()
             for sensor in list(self.manager.sent):
                 self.manager.forget(sensor)

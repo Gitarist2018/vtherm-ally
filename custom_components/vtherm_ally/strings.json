@@ -147,13 +147,31 @@
         "title": "Configure room",
         "menu_options": {
           "profile": "Heating and room temperature",
-          "adaptation": "Valve adaptation (initial setup)"
+          "adaptation": "Valve adaptation (initial setup)",
+          "start_now": "Calibrate now (pause VT)"
         },
         "menu_option_descriptions": {
           "profile": "Control mode, room sensor and valve profile",
-          "adaptation": "Schedule and retries for new valves"
+          "adaptation": "Schedule and retries for new valves",
+          "start_now": "One-time calibration for selected radiators"
+        }
+      },
+      "start_now": {
+        "title": "Calibrate now (pause VT)",
+        "description": "Confirm to start a single test for the selected Ally valves. Already calibrated valves are skipped. The schedule is unchanged.\n\n**VT pauses throughout this room, including window and frost protection commands.** Supervise the test, ensure heating water is available and avoid other MQTT writes. Release is attempted on completion or after 185 minutes. Check notifications for results.",
+        "data": {
+          "targets": "Select radiators"
         }
       }
+    },
+    "abort": {
+      "busy": "Commissioning or a check is already in progress. Try again later.",
+      "not_ready": "VT or the MQTT calibration entities are not ready.",
+      "invalid_target": "Select at least one Ally assigned to this room.",
+      "found": "All selected radiators are already calibrated. No start needed.",
+      "no_pause": "VT did not confirm the room pause. No start. Check VT and existing inhibitions.",
+      "failed": "Could not send the start command. Check Zigbee2MQTT.",
+      "partial": "Some commands could not be sent. Check the valve states and wait for the results."
     }
   },
   "selector": {
@@ -176,6 +194,36 @@
         "off": "Off",
         "room": "Automatic with this integration",
         "external": "External service"
+      }
+    }
+  },
+  "exceptions": {
+    "busy": {
+      "message": "Commissioning or a check is already in progress. Try again later."
+    },
+    "not_ready": {
+      "message": "VT or the MQTT calibration entities are not ready."
+    },
+    "invalid_target": {
+      "message": "Select at least one Ally assigned to this room."
+    },
+    "found": {
+      "message": "All selected radiators are already calibrated. No start needed."
+    },
+    "no_pause": {
+      "message": "VT did not confirm the room pause. No start. Check VT and existing inhibitions."
+    },
+    "failed": {
+      "message": "Could not send the start command. Check Zigbee2MQTT."
+    },
+    "partial": {
+      "message": "Some commands could not be sent. Check the valve states and wait for the results."
+    }
+  },
+  "entity": {
+    "button": {
+      "start_adaptation": {
+        "name": "Start calibration (pause VT room)"
       }
     }
   }

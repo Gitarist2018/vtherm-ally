@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.9 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.10 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -60,11 +60,17 @@ Run `python3.13 -m unittest discover -s tests -v` from the repository root. Test
 
 ## Zeitgesteuerte Ventiladaption ab 0.1.3
 
+### Einmalig starten – ohne Zeitplan
+
+Im bereits eingerichteten Raum unter **Konfigurieren → Jetzt einlernen (mit VT-Pause)** die gewünschten Ally auswählen und bestätigen. Alternativ direkt auf der HA-Geräteseite des jeweiligen MQTT-Ally **Einlernen starten (VT-Raumpause)** drücken. Die Schaltfläche startet sofort. Beide Wege benötigen die VT-Raumsperre, auch wenn sie im Zeitplan nicht ausgewählt wurde. **Während der Pause sind auch Fenster- und Frostschutzbefehle von VT für den ganzen Raum blockiert.** Nur beaufsichtigt verwenden und die Hinweise zur Freigabe unten beachten.
+
+Der Sofortstart ändert weder Zeitplan noch Versuchszähler. Nur `none` und `lost` werden gestartet. `found` wird übersprungen. Bei einem bereits gemeldeten Lauf im Raum ist kein weiterer Start möglich. Nach dem Test erscheint eine Home-Assistant-Benachrichtigung mit dem Ergebnis je ausgewähltem Test. Ein direkt in Zigbee2MQTT gestarteter Test erhält keine nachträgliche VT-Sperre. Vor einem Update laufende Tests abschließen lassen.
+
 ### Einzelne Heizkörper und geschützter Start
 
 Im Einlernzeitplan unter **Heizkörper zum Einlernen** die physischen MQTT-Thermostate auswählen. Leer bedeutet alle passenden Ally des Raums. Der Zeitplan bleibt gemeinsam. Bei manuellem Start direkt am Gerät oder in Zigbee2MQTT pausiert nur diese Integration für den betroffenen Ally, sobald der aktivierte Statussensor `in_progress` oder `lost_in_progress` meldet. Bei unbekanntem Status wartet sie auf einen eindeutigen Wert. Nach dem Ende wird die Temperatur bei gültiger Messung erneut gesendet.
 
-**Geschützter Start mit VT-Pause im ganzen Raum** ist optional und standardmäßig aus. Nur für geplante Starts mit kompatibler VT-Inhibition-API. Die Integration wartet auf die Bestätigung der VT-Befehlssperre, bevor sie den Start sendet. Ohne Bestätigung entfällt der Start. Die Ventile erhalten keinen zusätzlichen Ausschaltbefehl. Während der Pause entfallen auch die Raumtemperatur, Lastverteilung und Profilpflege der Integration im ganzen Raum. Der Ally kann nach 35 Minuten auf seinen internen Fühler zurückfallen. Der zweite Heizkörper kann mit seinem letzten Sollwert weiterheizen.
+**Geschützter Start mit VT-Pause im ganzen Raum** ist optional und standardmäßig aus. Diese Option betrifft den Zeitplan. Der Sofortstart erfordert immer eine kompatible VT-Inhibition-API. Die Integration wartet auf die Bestätigung der VT-Befehlssperre, bevor sie den Start sendet. Ohne Bestätigung entfällt der Start. Die Ventile erhalten keinen zusätzlichen Ausschaltbefehl. Während der Pause entfallen auch die Raumtemperatur, Lastverteilung und Profilpflege der Integration im ganzen Raum. Der Ally kann nach 35 Minuten auf seinen internen Fühler zurückfallen. Der zweite Heizkörper kann mit seinem letzten Sollwert weiterheizen.
 
 **Während der Pause erreichen auch Fenster- und Frostschutzbefehle von VT die Heizkörper nicht.** Nur beaufsichtigt einsetzen. Keine anderen Inhibition-Plugins für denselben VT verwenden. Die Sperre kann direkte MQTT-, Geräte- oder Zigbee2MQTT-Befehle und bereits laufende Übertragungen nicht verhindern. Andere Schreiber zuerst deaktivieren.
 
@@ -95,3 +101,8 @@ With VT self-regulation off, enable profile maintenance and choose **Automatic w
 ### Per-valve commissioning
 
 Select physical MQTT valves in the schedule or leave empty for all. The add-on skips writes to a running valve, including manually started runs, when the adaptation status sensor is enabled. Optional protected scheduled starts require confirmed VT inhibition and pause all room writes from VT and this add-on. VT window and frost commands are blocked too. Use supervised, without other inhibition plugins. Other MQTT or Zigbee writers and queued commands are outside this gate. External readings may expire after 35 minutes. Status is checked every minute. Release is attempted after all tests finish, after two minutes without start confirmation, after 185 minutes at the latest, or on unload. HA must be running. After restart the stored transition timestamp must match.
+
+
+### Start immediately
+
+In an existing room choose **Configure → Calibrate now (pause VT)** and select valves, or press **Start calibration (pause VT room)** on the MQTT device page. Both require confirmed whole-room VT inhibition, even with scheduling disabled. The device button starts immediately. Supervise the test because VT window and frost commands are blocked as described above. No change to schedule or retry counters. Already calibrated valves are skipped. A running test in the room prevents another start. Results appear in HA notifications. Wait for any ongoing test to finish before upgrading.

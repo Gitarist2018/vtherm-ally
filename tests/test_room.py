@@ -20,6 +20,7 @@ modules = {
 }
 with patch.dict(sys.modules, modules):
     from custom_components import vtherm_ally as app
+    from custom_components.vtherm_ally.immediate import start_now
     from custom_components.vtherm_ally.logic import (
         DEFAULTS,
         EXTERNAL,
@@ -30,6 +31,84 @@ with patch.dict(sys.modules, modules):
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
+    async def test_immediate_pair_wait_for_both(self):
+        entry, snap, api = self.protected()
+        app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
+        self.assertIsNone(await start_now(self.manager, ["climate.a_climate", "climate.b_climate"]))
+        self.assertEqual(self.send.call_count, 2)
+        api.set_inhibition.assert_awaited_once_with("climate.room", False)
+        self.states["sensor.a_adaptation_run_status"].state = "found"
+        self.states["sensor.b_adaptation_run_status"].state = "in_progress"
+        self.assertEqual(await self.at(22, 11), [])
+        api.unset_inhibition.assert_not_awaited()
+        self.states["sensor.b_adaptation_run_status"].state = "lost"
+        calls = await self.at(22, 12)
+        reports = [c[2]["message"] for c in calls if c[0] == "persistent_notification"]
+        self.assertEqual(len(reports), 1)
+        self.assertIn("(found)", reports[0])
+        self.assertIn("(lost)", reports[0])
+        api.unset_inhibition.assert_awaited_once()
+
+    async def test_manual_protected_menu(self):
+        entry, snap, api = self.protected()
+        entry.options.update(scheduled=False, pause_vt=False)
+        app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
+        opts = dict(entry.options)
+        self.states["sensor.b_adaptation_run_status"].state = "found"
+        selected = ["climate.a_climate", "climate.b_climate"]
+        self.assertIsNone(await start_now(self.manager, selected))
+        self.assertEqual(self.send.call_count, 1)
+        self.assertEqual(self.send.call_args.args[2]["entity_id"], "select.a_adaptation_run_control")
+        self.assertEqual(await start_now(self.manager, selected), "busy")
+        self.assertEqual(await self.at(22, 10, 1), [])
+        self.states["sensor.a_adaptation_run_status"].state = "in_progress"
+        self.assertEqual(await self.at(22, 11), [])
+        self.states["sensor.a_adaptation_run_status"].state = "found"
+        calls = await self.at(22, 12)
+        api.unset_inhibition.assert_awaited_once()
+        self.assertTrue(any(c[0] == "persistent_notification" and "Erfolgreich" in c[2]["message"] for c in calls))
+        self.assertEqual(entry.options, opts)
+        self.assertFalse(self.manager.guard.active)
+        self.assertNotIn("adaptations", entry.data)
+
+    async def test_immediate_guards(self):
+        entry, snap, api = self.protected()
+        a = ["climate.a_climate"]
+        self.assertEqual(await start_now(self.manager, []), "invalid_target")
+        self.assertEqual(await start_now(self.manager, ["climate.some_other_room"]), "invalid_target")
+        status = self.states["sensor.a_adaptation_run_status"]
+        for value, error in [("found", "found"), ("unknown", "not_ready"),
+                             ("in_progress", "busy"), ("lost_in_progress", "busy")]:
+            status.state = value
+            self.assertEqual(await start_now(self.manager, a), error)
+        status.state = "none"
+        self.states["sensor.b_adaptation_run_status"].state = "in_progress"
+        self.assertEqual(await start_now(self.manager, a), "busy")
+        api.set_inhibition.assert_not_awaited()
+        self.states["sensor.b_adaptation_run_status"].state = "none"
+        api.set_inhibition.side_effect = None
+        self.assertEqual(await start_now(self.manager, a), "no_pause")
+        self.send.assert_not_awaited()
+
+    async def test_manual_no_ack(self):
+        entry, snap, api = self.protected()
+        app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
+        self.assertIsNone(await start_now(self.manager, ["climate.b_climate"]))
+        calls = await self.at(22, 10, 2)
+        self.assertTrue(any(c[0] == "persistent_notification" and "Kein Erfolg" in c[2]["message"] for c in calls))
+        api.unset_inhibition.assert_awaited_once()
+
+    async def test_device_button(self):
+        import importlib
+        entry, snap, api = self.protected()
+        with patch.dict(sys.modules, {**modules, "homeassistant.components.button": N(ButtonEntity=object)}):
+            buttons = importlib.import_module("custom_components.vtherm_ally.button")
+        app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
+        button = buttons.StartButton(self.factory, "room", N(id="b", identifiers={("mqtt","b")}))
+        button.hass = self.manager.hass
+        await button.async_press()
+        self.assertEqual(self.send.call_args.args[2]["entity_id"], "select.b_adaptation_run_control")
+
     async def test_wait_for_both_and_keep_foreign_stamp(self):
         entry, snap, api = self.protected()
         entry.options["adaptation_targets"] = []
@@ -443,6 +522,20 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
 
 
 class FlowTest(unittest.IsolatedAsyncioTestCase):
+    async def test_one_shot_keeps_options(self):
+        await self.flow.async_step_init()
+        self.flow.config_entry.data = {"room": "abc"}
+        manager = object()
+        self.flow.hass.data = {"vtherm_ally": N(managers={"abc": manager})}
+        with patch.object(self.flows, "choices", return_value={"climate.a": []}), patch.object(
+            self.flows, "start_now", new=AsyncMock(return_value=None)
+        ) as start:
+            form = await self.flow.async_step_start_now()
+            self.assertEqual(form["step_id"], "start_now")
+            done = await self.flow.async_step_start_now({"targets": ["climate.a"]})
+            self.assertEqual(done["data"], self.flow.config_entry.options)
+            start.assert_awaited_once_with(manager, ["climate.a"])
+
     def setUp(self):
         import importlib
 
@@ -485,6 +578,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             menu["menu_options"],
             {
                 "profile": "Heizbetrieb und Raumtemperatur",
+                "start_now": "Jetzt einlernen (mit VT-Pause)",
                 "adaptation": "Ventile einlernen (Ersteinrichtung)",
             },
         )
@@ -518,6 +612,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             menu["menu_options"],
             {
                 "profile": "Heating and room temperature",
+                "start_now": "Calibrate now (pause VT)",
                 "adaptation": "Valve adaptation (initial setup)",
             },
         )

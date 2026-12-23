@@ -147,13 +147,31 @@
         "title": "Raum konfigurieren",
         "menu_options": {
           "profile": "Heizbetrieb und Raumtemperatur",
-          "adaptation": "Ventile einlernen (Ersteinrichtung)"
+          "adaptation": "Ventile einlernen (Ersteinrichtung)",
+          "start_now": "Jetzt einlernen (mit VT-Pause)"
         },
         "menu_option_descriptions": {
           "profile": "Regelmodus, Raumfühler und Heizkörperprofil",
-          "adaptation": "Einlernzeit und Wiederholungen für neue Ventile"
+          "adaptation": "Einlernzeit und Wiederholungen für neue Ventile",
+          "start_now": "Einmalig ausgewählte Heizkörper einlernen"
+        }
+      },
+      "start_now": {
+        "title": "Jetzt einlernen (mit VT-Pause)",
+        "description": "Beim Bestätigen beginnt der einmalige Test für die ausgewählten Ally. Bereits eingelernte Heizkörper werden übersprungen. Der Zeitplan bleibt unverändert.\n\n**VT pausiert für den gesamten Raum, auch Fenster- und Frostschutzbefehle.** Nur beaufsichtigt starten. Warmes Heizwasser muss verfügbar sein. Keine weiteren MQTT-Befehle senden. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht. Das Ergebnis erscheint in den Benachrichtigungen.",
+        "data": {
+          "targets": "Heizkörper auswählen"
         }
       }
+    },
+    "abort": {
+      "busy": "Im Raum läuft bereits ein Einlernvorgang oder eine Prüfung. Bitte später erneut versuchen.",
+      "not_ready": "VT oder die MQTT-Entitäten für den Ventiltest sind noch nicht bereit.",
+      "invalid_target": "Wähle mindestens einen zugeordneten Ally dieses Raums aus.",
+      "found": "Die ausgewählten Heizkörper sind bereits eingelernt. Kein Start erforderlich.",
+      "no_pause": "VT hat die Raumsperre nicht bestätigt. Kein Start. Prüfe VT und bestehende Sperren.",
+      "failed": "Der Startbefehl konnte nicht gesendet werden. Bitte Zigbee2MQTT prüfen.",
+      "partial": "Nur ein Teil der Startbefehle wurde gesendet. Bitte die Statuswerte prüfen und das Ergebnis abwarten."
     }
   },
   "selector": {
@@ -176,6 +194,36 @@
         "off": "Aus",
         "room": "Automatisch mit dieser Integration",
         "external": "Externer Dienst"
+      }
+    }
+  },
+  "exceptions": {
+    "busy": {
+      "message": "Im Raum läuft bereits ein Einlernvorgang oder eine Prüfung. Bitte später erneut versuchen."
+    },
+    "not_ready": {
+      "message": "VT oder die MQTT-Entitäten für den Ventiltest sind noch nicht bereit."
+    },
+    "invalid_target": {
+      "message": "Wähle mindestens einen zugeordneten Ally dieses Raums aus."
+    },
+    "found": {
+      "message": "Die ausgewählten Heizkörper sind bereits eingelernt. Kein Start erforderlich."
+    },
+    "no_pause": {
+      "message": "VT hat die Raumsperre nicht bestätigt. Kein Start. Prüfe VT und bestehende Sperren."
+    },
+    "failed": {
+      "message": "Der Startbefehl konnte nicht gesendet werden. Bitte Zigbee2MQTT prüfen."
+    },
+    "partial": {
+      "message": "Nur ein Teil der Startbefehle wurde gesendet. Bitte die Statuswerte prüfen und das Ergebnis abwarten."
+    }
+  },
+  "entity": {
+    "button": {
+      "start_adaptation": {
+        "name": "Einlernen starten (VT-Raumpause)"
       }
     }
   }
