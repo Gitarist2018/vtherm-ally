@@ -24,6 +24,8 @@ from .logic import (
     EXTERNAL,
     command,
     controller,
+    load_mode,
+    room_mean,
     profile_values,
     resolve,
     scaled,
@@ -91,6 +93,7 @@ class Manager:
         self.info = {}
         self.warned = set()
         self.sent = {}
+        self.load_sent = {}
         self.timers = {}
         self.pending_profile = False
         self.pending_temp = False
@@ -218,6 +221,61 @@ class Manager:
         finally:
             self.task = None
 
+    async def balance(self, targets, cfg, mode):
+        """One room per manager. Refresh even an unchanged mean every 15 min."""
+        strategy = load_mode(cfg)
+        if mode == "ally" and not cfg.get("manage"):
+            self.load_sent.clear()
+            return
+        automatic = mode == "ally" and strategy == "room"
+        external = mode == "ally" and strategy == "external"
+        states = self.hass.states
+
+        def read(ids, key):
+            entity = resolve(ids, key)
+            return states.get(entity) if entity else None
+
+        pairs = []
+        estimates = []
+        for ids in targets.values():
+            switch = read(ids, "load_balancing_enable")
+            output = read(ids, "load_room_mean")
+            if not switch or switch.state not in ("on", "off"):
+                if automatic:
+                    self.warn_once(str(resolve(ids, EXTERNAL)) + " / load_balancing_enable")
+                continue
+            usable = (
+                output is not None and output.state != "unavailable"
+                and output.attributes.get("min") == -8000
+                and output.attributes.get("max") == 3600
+            )
+            pairs.append((switch, output if usable else None))
+            if automatic and usable:
+                estimates.append(read(ids, "load_estimate"))
+        mean = room_mean(estimates, dt.utcnow()) if len(estimates) >= 2 else None
+        if automatic and mean is None:
+            self.warn_once("load balancing paused: check Ally count, estimates and MQTT entities")
+        now = monotonic()
+        for switch, output in pairs:
+            key = switch.entity_id
+            enabled = external and len(targets) >= 2
+            if mean is not None and output:
+                last = self.load_sent.get(key)
+                enabled = True
+                if last is None or now - last >= 899 or (
+                    now - last >= 299 and (switch.state == "off" or output.state == "-8000")
+                ):
+                    enabled = await self.send("number", "set_value", {
+                        "entity_id": output.entity_id, "value": mean
+                    })
+                    if enabled:
+                        self.load_sent[key] = now
+            if not automatic or not enabled:
+                self.load_sent.pop(key, None)
+            request = command(key, switch.state, switch.attributes, enabled)
+            if request:
+                await self.send(*request)
+
     async def update(self, profile=True):
         entry = self.factory.rooms[self.key]
         cfg = {**entry.data, **entry.options}
@@ -236,6 +294,9 @@ class Manager:
         if mode is None:
             self.warn_once("VT regulation mode, valve control or sync conflict")
             return
+        targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
+        if profile or (mode == "vt" and self.load_sent):
+            await self.balance(targets, cfg, mode)
         value = -8000
         if mode == "ally":
             stamp = (attrs.get("specific_states") or {}).get(
@@ -252,7 +313,6 @@ class Manager:
             if value is None:
                 self.warn_once("missing, stale or invalid room temperature")
                 return
-        targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
         if not targets:
             self.warn_once("MQTT Ally model and external sensor entities")
         for sensor, ids in targets.items():
@@ -295,6 +355,8 @@ class Manager:
             if not profile:
                 continue
             for key, default in profile_values(mode, cfg).items():
+                if key == "load_balancing_enable":
+                    continue
                 if key == NIGHT and (
                     entry.options.get("scheduled") or entry.data.get("adaptations")
                 ):

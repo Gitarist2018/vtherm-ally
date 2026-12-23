@@ -30,6 +30,55 @@ with patch.dict(sys.modules, modules):
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
+    async def test_room_load(self):
+        opts = self.factory.rooms["room"].options
+        opts["load_mode"] = "room"
+        for name, value in zip("ab", ["885", "243"]):
+            for domain, key, val in [
+                ("sensor", "load_estimate", value),
+                ("number", "load_room_mean", "-8000"),
+            ]:
+                e = f"{domain}.{name}_{key}"
+                self.items[e] = N(device_id=name, platform="mqtt", entity_id=e, disabled_by=None)
+                self.states[e] = N(entity_id=e, state=val, last_reported=app.dt.utcnow(),
+                                   attributes={"min": -8000, "max": 3600})
+
+        async def run(t):
+            self.send.reset_mock()
+            with patch.object(app, "monotonic", return_value=t):
+                await self.manager.tick(None)
+            return [c.args[2]["value"] for c in self.send.call_args_list
+                    if c.args[2]["entity_id"].endswith("load_room_mean")]
+
+        self.assertEqual(await run(0), [564, 564])
+        for name in "ab":
+            self.states[f"switch.{name}_load_balancing_enable"].state = "on"
+            self.states[f"number.{name}_load_room_mean"].state = "564"
+        self.assertEqual(await run(300), [])
+        self.assertEqual(await run(900), [564, 564])
+        self.states["sensor.a_load_estimate"].state = "-8000"
+        self.assertEqual(await run(1800), [243, 243])
+        self.vt["is_regulated"] = True
+        self.assertEqual(await run(2100), [])
+        self.assertEqual(sum(c.args[1] == "turn_off" and
+                             c.args[2]["entity_id"].endswith("load_balancing_enable")
+                             for c in self.send.call_args_list), 2)
+        self.vt["is_regulated"] = False
+        self.states["number.b_load_room_mean"].state = "unavailable"
+        self.assertEqual(await run(2400), [])
+        self.manager.info["underlying_entity_ids"] = ["climate.a_climate"]
+        self.assertEqual(await run(3300), [])
+
+    def test_load_age_and_legacy(self):
+        now = app.dt.utcnow()
+        def sample(value, age):
+            return N(state=value, last_reported=now-app.timedelta(seconds=age))
+        self.assertEqual(app.room_mean([sample(-500, 5400), sample(400, 0)], now), -50)
+        self.assertIsNone(app.room_mean([None, sample(300, 5401), sample(-501, 0),
+                                         sample("unknown", 0), sample("nan", 0)], now))
+        self.assertEqual(app.load_mode({"load_balancing_enable": True}), "external")
+        self.assertEqual(app.load_mode({}), "off")
+
     def setUp(self):
         self.items = {}
         self.states = {}

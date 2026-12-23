@@ -35,7 +35,7 @@ def resolve(ids, key):
     )
     if key == "adaptation_run_control":
         domain = "select"
-    if key == "adaptation_run_status":
+    if key in ("adaptation_run_status", "load_estimate"):
         domain = "sensor"
     found = [
         i for i in ids if re.fullmatch(domain + r"\.(?:.*_)?" + key + r"(?:_\d+)?", i)
@@ -88,3 +88,30 @@ def profile_values(mode, options):
     if not options.get("manage"):
         return {}
     return {k: options.get(k, v) for k, v in DEFAULTS.items()}
+
+
+def load_mode(options):
+    # Existing installations may already have an external MQTT writer.
+    legacy = "external" if options.get("load_balancing_enable") else "off"
+    return options.get("load_mode", legacy)
+
+
+def room_mean(states, now):
+    """Danfoss Ally application guide, section 2.2. Use HA report times."""
+    values = []
+    for state in states:
+        if state is None:
+            continue
+        reported = getattr(state, "last_reported", None) or state.last_updated
+        if not 0 <= (now - reported).total_seconds() <= 5400:
+            continue
+        try:
+            value = float(state.state)
+        except (ValueError, TypeError):
+            continue
+        if value.is_integer() and -500 <= value <= 32767:
+            values.append(int(value))
+    if not values:
+        return None
+    mean = round(sum(values) / len(values))
+    return mean if mean <= 3600 else None

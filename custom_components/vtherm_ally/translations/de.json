@@ -15,7 +15,7 @@
         "data": {
           "manage": "Ally-Profil automatisch pflegen",
           "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
-          "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
+          "load_mode": "Lastverteilung im Raum",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
@@ -25,7 +25,7 @@
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
-          "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
+          "load_mode": "Ab zwei Ally mit aktiver Profilpflege. Die Integration sendet alle 15 Minuten die mittlere Heizlast. Wähle „Externer Dienst“ nur, wenn bereits eine andere Anwendung den Mittelwert sendet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
           "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
@@ -83,7 +83,7 @@
         "data": {
           "manage": "Ally-Profil automatisch pflegen",
           "radiator_covered": "Raumthermometer als alleinige Messquelle verwenden",
-          "load_balancing_enable": "Heizlast zwischen Heizkörpern verteilen",
+          "load_mode": "Lastverteilung im Raum",
           "algorithm_scale_factor": "Regelfaktor (1 schnell, 10 langsam)",
           "regulation_setpoint_offset": "Sollwertkorrektur (°C)",
           "heating_system_mode": "Heizsystem",
@@ -93,7 +93,7 @@
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
-          "load_balancing_enable": "Nur aktivieren, wenn ein anderer Dienst regelmäßig die mittlere Heizlast an alle Ventile sendet.",
+          "load_mode": "Ab zwei Ally mit aktiver Profilpflege. Die Integration sendet alle 15 Minuten die mittlere Heizlast. Wähle „Externer Dienst“ nur, wenn bereits eine andere Anwendung den Mittelwert sendet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
           "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
@@ -161,6 +161,13 @@
         "auto_system": "Automatische Heizsystemwahl",
         "boiler_heating": "Kesselbetrieb",
         "default_heating": "Standardbetrieb"
+      }
+    },
+    "load_mode": {
+      "options": {
+        "off": "Aus",
+        "room": "Automatisch mit dieser Integration",
+        "external": "Externer Dienst"
       }
     }
   }

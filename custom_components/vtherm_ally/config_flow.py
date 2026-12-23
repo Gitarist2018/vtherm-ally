@@ -7,7 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from . import valves
-from .logic import DEFAULTS, DOMAIN, MODES
+from .logic import DEFAULTS, DOMAIN, MODES, load_mode
 
 
 def profile(options):
@@ -25,6 +25,13 @@ def profile(options):
     }
     for key, default in DEFAULTS.items():
         if key == "adaptation_run_settings":
+            continue
+        if key == "load_balancing_enable":
+            fields[vol.Required("load_mode", default=load_mode(options))] = (
+                selector.SelectSelector(selector.SelectSelectorConfig(
+                    options=["off", "room", "external"], translation_key="load_mode"
+                ))
+            )
             continue
         field = vol.Required(key, default=options.get(key, default))
         if isinstance(default, bool):
