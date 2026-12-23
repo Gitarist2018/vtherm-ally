@@ -11,7 +11,7 @@
         },
         "data_description": {
           "thermostat": "Wähle das virtuelle Thermostat dieses Raums. Vor dem Speichern siehst du die erkannten Heizkörper.",
-          "learning": "Standardmäßig lernen die Ally bei Bedarf nachts selbstständig ein. Bei einer Nachtabsenkung kannst du stattdessen eine Uhrzeit mit warmem Heizwasser wählen. Plane dafür etwa 2 bis 3 Stunden ein."
+          "learning": "Standardmäßig lernen die Ally bei Bedarf nachts selbstständig ein. Bei einer Nachtabsenkung kannst du stattdessen eine Uhrzeit mit warmem Heizwasser wählen. Plane dafür etwa 2 bis 3 Stunden ein. Wähle „Automatisches Einlernen deaktivieren“, wenn du das Einlernen später selbst starten oder planen möchtest."
         }
       },
       "schedule": {
@@ -131,9 +131,12 @@
       },
       "calibration": {
         "title": "Ventile einlernen",
-        "description": "**Bereits eingelernte Ventile werden übersprungen.** Plane für neue Ventile oder eine verlorene Ventilkennlinie etwa 2 bis 3 Stunden mit warmem Heizwasser ein.\n\n**Jetzt einlernen (mit VT-Pause)** startet nach der Auswahl und Bestätigung der Heizkörper. VT pausiert dabei im gesamten Raum.\n\n**Zur Wunschzeit einlernen** eignet sich bei Nachtabsenkung. Bei Bedarf werden nur die noch offenen Ventile am nächsten Tag zur gleichen Uhrzeit erneut geprüft. Die Planung endet nach Erfolg oder dem letzten Versuch automatisch. Du musst die Uhrzeit nicht löschen.\n\n**Nur bei manuellem Start** schaltet die Nachtautomatik aus. Zum Einlernen wähle später hier „Jetzt einlernen (mit VT-Pause)“. Die Auswahl „Automatisch nachts durch den Ally“ oder „Nur bei manuellem Start“ ersetzt einen bestehenden Zeitplan.\n\n{night_check}",
+        "description": "**Bereits eingelernte Ventile werden übersprungen.** Plane für neue Ventile oder eine verlorene Ventilkennlinie etwa 2 bis 3 Stunden mit warmem Heizwasser ein.\n\n**Jetzt einlernen (mit VT-Pause)** startet nach der Auswahl und Bestätigung der Heizkörper. VT pausiert dabei im gesamten Raum.\n\n**Zur Wunschzeit einlernen** eignet sich bei Nachtabsenkung. Bei Bedarf werden nur die noch offenen Ventile am nächsten Tag zur gleichen Uhrzeit erneut geprüft. Die Planung endet nach Erfolg oder dem letzten Versuch automatisch. Du musst die Uhrzeit nicht löschen.\n\n{night_check}",
         "data": {
           "learning": "Wie möchtest du die Ventile einlernen?"
+        },
+        "data_description": {
+          "learning": "**Automatisches Einlernen deaktivieren** löscht einen geplanten Start und schaltet die Nachtautomatik aus, wenn die oben genannten Voraussetzungen erfüllt sind. Für einen späteren Start wähle hier „Jetzt einlernen (mit VT-Pause)“ oder „Zur Wunschzeit einlernen“. Die normale Temperaturregelung bleibt unverändert."
         }
       }
     },
@@ -173,7 +176,7 @@
       "options": {
         "night": "Automatisch nachts durch den Ally",
         "schedule": "Zur Wunschzeit einlernen",
-        "manual": "Nur bei manuellem Start"
+        "manual": "Automatisches Einlernen deaktivieren"
       }
     }
   }

@@ -785,6 +785,17 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(labels["schedule"], "Zur Wunschzeit einlernen" if de else "Schedule calibration")
                 self.assertTrue(all(k != v for k, v in labels.items()))
 
+    async def test_disable_calibration_always_last(self):
+        for existing, scheduled in ((False, False), (True, False), (True, True)):
+            for de in (True, False):
+                with patch.object(self.flows, "selector") as selectors:
+                    self.flows.learning_fields({"scheduled": scheduled}, de, existing)
+                    options = selectors.SelectSelectorConfig.call_args.kwargs["options"]
+                    self.assertEqual(options[-1], {
+                        "value": "manual",
+                        "label": "Automatisches Einlernen deaktivieren" if de else "Disable automatic calibration",
+                    })
+
     async def test_plan_and_cancel(self):
         app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
         await self.flow.async_step_init()
@@ -894,7 +905,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("nachts", explain(cfg, "ally", True))
         self.assertIn("Gerät", explain(cfg, "vt", True))
         cfg.update(adaptation_run_settings=False)
-        self.assertIn("Nur manuell", explain(cfg, "ally", True))
+        self.assertIn("Automatisches Einlernen deaktivieren", explain(cfg, "ally", True))
         cfg.update(scheduled=True, run_time="06:30:00", pause_vt=True)
         for word in ("06:30", "Frostschutz"):
             self.assertIn(word, explain(cfg, "ally", True))

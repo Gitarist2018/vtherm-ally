@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.16 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.17 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -12,7 +12,7 @@ Danfoss Ally integration for Versatile Thermostat with automatic room temperatur
 2. In HACS unter „Benutzerdefinierte Repositories“ https://github.com/Gitarist2018/vtherm-ally als **Integration** eintragen. Hauptzweig main herunterladen, Home Assistant neu starten.
 3. Zuerst nur einen Raum testen. Den bisherigen Temperatur-Blueprint für diesen Raum vollständig abschalten. Einen vorhandenen Ally-Quirk und die VT-Synchronisierung der internen Gerätetemperatur deaktivieren. Nur ein Dienst darf den externen Temperatureingang beschreiben.
 4. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → Danfoss Ally für Versatile Thermostat** einmal den VT des Raums auswählen. VT bleibt für die Wunschtemperatur zuständig. Für die Regelung durch die Ally in VT Selbstregulierung, Temperaturausgleich und interne Gerätesynchronisierung ausschalten.
-5. Die voreingestellte Nachtadaption benötigt warmes Heizwasser. Bei Nachtabsenkung **Zu einer bestimmten Uhrzeit über Home Assistant** wählen oder **Nur bei manuellem Start** für einen späteren Sofortstart. Bei der Wunschzeit folgt ein zusätzlicher Schritt. Unter **Raum prüfen und speichern** Heizkörper und Regelung kontrollieren. Die voreingestellte Automatik braucht keine weiteren Eingaben. **Heizbetrieb anpassen (optional)** öffnet die Details. Das Speichern kann VT für den Raum neu laden. Bereits eingerichtete Räume behalten ihre Werte.
+5. Die voreingestellte Nachtadaption benötigt warmes Heizwasser. Bei Nachtabsenkung **Zur Wunschzeit einlernen** wählen oder **Automatisches Einlernen deaktivieren** für einen späteren Sofortstart. Bei der Wunschzeit folgt ein zusätzlicher Schritt. Unter **Raum prüfen und speichern** Heizkörper und Regelung kontrollieren. Die voreingestellte Automatik braucht keine weiteren Eingaben. **Heizbetrieb anpassen (optional)** öffnet die Details. Das Speichern kann VT für den Raum neu laden. Bereits eingerichtete Räume behalten ihre Werte.
 6. In Zigbee2MQTT den externen Temperaturwert und Radiator covered an jedem Ventil prüfen. Bei fehlenden Werten im HA-Protokoll nach vtherm_ally suchen. Ein nicht erkanntes Gerät kann übersprungen werden, auch wenn ein anderes Ventil im Raum funktioniert.
 
 ## Temperaturübertragung ab 0.1.2

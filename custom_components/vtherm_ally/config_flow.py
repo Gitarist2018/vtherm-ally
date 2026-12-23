@@ -32,12 +32,12 @@ def learning_fields(options, de, existing=False):
     labels = {
         "night": ("Automatisch nachts durch den Ally", "Automatically overnight by the Ally"),
         "schedule": ("Zur Wunschzeit einlernen", "Schedule calibration"),
-        "manual": ("Nur bei manuellem Start", "Only when started manually"),
     }
     if existing:
         labels["now"] = ("Jetzt einlernen (mit VT-Pause)", "Calibrate now (pause VT)")
         if options.get("scheduled"):
             labels["cancel"] = ("Geplanten Start löschen", "Cancel scheduled start")
+    labels["manual"] = ("Automatisches Einlernen deaktivieren", "Disable automatic calibration")
     return {
         vol.Required("learning", default="schedule" if options.get("scheduled") else default):
             selector.SelectSelector(selector.SelectSelectorConfig(
@@ -133,8 +133,8 @@ def learning_summary(cfg, mode, de):
         text = ("Ausgewählt ist „Automatisch nachts durch den Ally“. Ist das Heizwasser nachts kalt, kannst du unter „Raum konfigurieren“ → „Ventile einlernen“ → „Zur Wunschzeit einlernen“ eine Uhrzeit am Tag wählen."
                 if de else "Selected: Automatically overnight by the Ally. If the heating is cold at night, choose a daytime start under Configure room → Calibrate valves → Schedule calibration.")
     else:
-        text = ("Nur manuell. Starte das Einlernen bei Bedarf über „Raum konfigurieren“ → „Ventile einlernen“ → „Jetzt einlernen (mit VT-Pause)“."
-                if de else "Manual only. To start, select Configure room → Calibrate valves → Calibrate now (pause VT).")
+        text = ("„Automatisches Einlernen deaktivieren“ ist ausgewählt. Starte das Einlernen bei Bedarf über „Raum konfigurieren“ → „Ventile einlernen“ → „Jetzt einlernen (mit VT-Pause)“."
+                if de else "Disable automatic calibration is selected. To start, select Configure room → Calibrate valves → Calibrate now (pause VT).")
     return text + "\n\n" + night_check(cfg, mode, de)
 
 
@@ -408,7 +408,7 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
         elif self.pending["adaptation_run_settings"]:
             learning = "Nachts durch den Ally" if de else "Overnight by the Ally"
         else:
-            learning = "Nur manuell" if de else "Manual only"
+            learning = "Automatisches Einlernen deaktivieren" if de else "Disable automatic calibration"
         if de:
             modes = {
                 "ally": "VT gibt die Wunschtemperatur vor. Die Ally regeln mit dem Raumfühler von VT.",

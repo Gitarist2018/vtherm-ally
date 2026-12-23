@@ -11,7 +11,7 @@
         },
         "data_description": {
           "thermostat": "Select the room once. You can check the detected radiators before saving.",
-          "learning": "By default, the valves calibrate overnight when needed. If heating is reduced at night, choose a time with hot water circulating. Allow about 2 to 3 hours."
+          "learning": "By default, the valves calibrate overnight when needed. If heating is reduced at night, choose a time with hot water circulating. Allow about 2 to 3 hours. Choose Disable automatic calibration to start or schedule calibration yourself later."
         }
       },
       "schedule": {
@@ -131,9 +131,12 @@
       },
       "calibration": {
         "title": "Calibrate valves",
-        "description": "**Already calibrated valves are skipped.** Allow 2 to 3 hours with heating water available for new valves or lost calibration.\n\n**Calibrate now** starts after valve selection. VT pauses throughout the room.\n\n**Schedule calibration** works well with overnight setback. Scheduling stops automatically after success or the last attempt. You do not need to clear the time.\n\n**Only when started manually** disables overnight calibration. To start later, choose Calibrate now (pause VT) here. Selecting overnight or manual mode replaces any existing schedule.\n\n{night_check}",
+        "description": "**Already calibrated valves are skipped.** Allow 2 to 3 hours with heating water available for new valves or lost calibration.\n\n**Calibrate now** starts after valve selection. VT pauses throughout the room.\n\n**Schedule calibration** works well with overnight setback. Scheduling stops automatically after success or the last attempt. You do not need to clear the time.\n\n{night_check}",
         "data": {
           "learning": "How would you like to calibrate the valves?"
+        },
+        "data_description": {
+          "learning": "**Disable automatic calibration** cancels a scheduled start and turns off overnight calibration if the requirements above are met. To calibrate later, choose Calibrate now (pause VT) or Schedule calibration here. Normal heating control stays unchanged."
         }
       }
     },
@@ -173,7 +176,7 @@
       "options": {
         "night": "Automatically overnight by the Ally",
         "schedule": "Schedule calibration",
-        "manual": "Only when started manually"
+        "manual": "Disable automatic calibration"
       }
     }
   }
