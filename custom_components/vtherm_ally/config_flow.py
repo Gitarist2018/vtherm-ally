@@ -67,8 +67,8 @@ def control_status(state, cfg, de, info=None):
         return paused("Die Integration benötigt Grad Celsius. Prüfe die Temperatureinheit von VT in Home Assistant.",
                       "This integration requires Celsius. Check the VT temperature unit in Home Assistant.")
     if (info or {}).get("sync_device_internal_temp") or vt.get("temp_synchronisation"):
-        return paused("VT synchronisiert die Gerätetemperatur bereits selbst. Schalte in VT die interne Temperatursynchronisierung für diesen Raum aus, damit nur eine Stelle den Messwert überträgt.",
-                      "VT already synchronizes device temperatures. Turn off internal temperature synchronization in VT for this room to avoid competing updates.")
+        return paused("Die Temperatursynchronisierung in VT ist aktiv. Deaktiviere in Versatile Thermostat für diesen Raum unter „Konfigurieren“ → „Gerätezuordnung“ die Option „Synchronisierung der internen Gerätetemperatur“, damit nur eine Stelle den Messwert überträgt.",
+                      "VT already synchronizes device temperatures. Disable Versatile Thermostat → Configure → Underlyings → Synchronize device temperature for this room to avoid competing updates.")
     if (attrs.get("configuration") or {}).get("have_valve_regulation"):
         return paused("VT steuert die Ventilöffnung direkt. Diese Integration benötigt in VT den Typ „Thermostat über Thermostat“ (over_climate) ohne direkte Ventilsteuerung.",
                       "VT directly controls valve opening. Use an over_climate thermostat without direct valve control.")
@@ -83,8 +83,8 @@ def control_status(state, cfg, de, info=None):
               if regulated else "Die Ally regeln selbst. Hier ist nur die Regelung durch VT zugelassen.")
     reason_en = ("VT adjusts the targets, but this room only allows Ally control."
                  if regulated else "The valves regulate locally, but this room only allows VT control.")
-    return paused(reason + " Wähle unter „Heizbetrieb und Raumtemperatur“ die Option „Automatisch“, wenn die Integration der VT-Einstellung folgen soll.",
-                  reason_en + " Select automatic control under Heating and room temperature to follow VT.")
+    return paused(reason + " Wenn die Integration der VT-Einstellung folgen soll, wähle „Raum konfigurieren“ → „Heizbetrieb und Raumtemperatur“ → „Wann soll die Integration eingreifen?“ → „Automatisch der VT-Einstellung folgen (empfohlen)“.",
+                  reason_en + " To follow VT, select Configure room → Heating and room temperature → When should the integration act? → Follow VT automatically (recommended).")
 
 
 def learning_summary(cfg, mode, de):
@@ -97,15 +97,76 @@ def learning_summary(cfg, mode, de):
                      if de else " During calibration, VT pauses for the whole room, including VT frost protection.")
         return text
     night = cfg.get("adaptation_run_settings", True)
-    if mode != "ally" or not cfg.get("manage"):
-        choice = ("Nachts" if night else "Nur manuell") if de else ("Overnight" if night else "Manual only")
-        return (f"„{choice}“ ist ausgewählt. Die Integration kann die Nachtautomatik nur ändern, wenn die Ally selbst regeln und die „Ally-Einstellungen automatisch prüfen und korrigieren“ aktiv ist. Bis dahin gilt die Einstellung am Gerät."
-                if de else f"Selected: {choice}. The integration can change overnight calibration only with local Ally control and automatic profile maintenance. Until then, the device setting applies.")
     if night:
-        return ("Die Ally lernen bei Bedarf selbstständig nachts ein. Ist das Heizwasser nachts kalt, wähle eine Startzeit am Tag."
-                if de else "The valves calibrate overnight when needed. If heating water is cold overnight, choose a daytime start.")
-    return ("Nur manuell. Starte den Test bei Bedarf über „Jetzt einlernen“."
-            if de else "Manual only. Select Calibrate now when needed.")
+        text = ("Ausgewählt ist „Automatisch nachts durch den Ally“. Ist das Heizwasser nachts kalt, kannst du unter „Raum konfigurieren“ → „Zeitgesteuertes Einlernen“ eine Uhrzeit am Tag wählen."
+                if de else "Selected: Automatically overnight by the Ally. If the heating is cold at night, choose a daytime start under Configure room → Schedule valve calibration.")
+    else:
+        text = ("Nur manuell. Starte das Einlernen bei Bedarf über „Raum konfigurieren“ → „Jetzt einlernen (mit VT-Pause)“."
+                if de else "Manual only. To start, select Configure room → Calibrate now (pause VT).")
+    return text + "\n\n" + night_check(cfg, mode, de)
+
+
+def night_check(cfg, mode, de):
+    """Check configuration only. A matching profile is not a device acknowledgement."""
+    manage = cfg.get("manage")
+    lines = ["**Nachtautomatik der Ally ein- oder ausschalten**" if de
+             else "**Switching overnight calibration on or off**"]
+    if manage:
+        lines.append("✅ Die automatische Prüfung der Ally-Einstellungen ist aktiv." if de
+                     else "✅ Automatic Ally settings checks are enabled.")
+    elif manage is False:
+        lines.append(
+            "⚠️ Die automatische Prüfung ist aus. Zum Übertragen der Nachtoption aktiviere "
+            "„Raum konfigurieren“ → „Heizbetrieb und Raumtemperatur“ → "
+            "„Ally-Einstellungen automatisch prüfen und korrigieren“." if de else
+            "⚠️ Automatic checks are off. To apply the overnight setting, enable "
+            "Configure room → Heating and room temperature → Check and correct Ally settings automatically."
+        )
+    else:
+        lines.append("Die automatische Prüfung der Ally-Einstellungen ist noch nicht bestätigt." if de
+                     else "Automatic Ally settings checks could not be verified.")
+    if mode == "ally":
+        lines.append("✅ Die Ally regeln die Temperatur selbst." if de
+                     else "✅ The Ally valves regulate the temperature locally.")
+    elif mode == "vt":
+        lines.append(
+            "⚠️ VT korrigiert die Sollwerte. Wenn du das beibehalten möchtest, lass VT unverändert. "
+            "Die Integration kann dann die Nachtoption am Gerät nicht ändern." if de else
+            "⚠️ VT adjusts the targets. If you prefer this, leave VT unchanged. "
+            "The integration cannot then change the overnight setting on the device."
+        )
+        lines.append(
+            "Nur wenn die Ally selbst regeln sollen, wähle in Versatile Thermostat für diesen Raum "
+            "„Konfigurieren“ → „Gerätezuordnung“ → „Selbstregelnd“ → „Keine“." if de else
+            "Only if you want local valve control, select Versatile Thermostat → Configure → "
+            "Underlyings → Self-regulation → No auto-regulation for this room."
+        )
+        if cfg.get("controller") == "vt":
+            lines.append(
+                "Stelle in diesem Fall auch „Raum konfigurieren“ → „Heizbetrieb und Raumtemperatur“ → "
+                "„Wann soll die Integration eingreifen?“ auf „Automatisch der VT-Einstellung folgen (empfohlen)“."
+                if de else "In that case also select Configure room → Heating and room temperature → When should the integration act? → "
+                "Follow VT automatically (recommended)."
+            )
+    else:
+        lines.append("Die Übertragung ist pausiert. Die Nachtoption bleibt am Gerät unverändert." if de
+                     else "Updates are paused. The overnight setting on the device stays unchanged.")
+    if manage and mode == "ally":
+        lines.append("Beide Voraussetzungen sind erfüllt. Du musst nichts weiter einstellen." if de
+                     else "Both settings are correct. No further changes are needed.")
+    return "\n\n".join(lines)
+
+
+def night_dialog(flow, de):
+    entry = flow.config_entry
+    factory = getattr(flow.hass, "data", {}).get(DOMAIN)
+    manager = factory.managers.get(entry.data["room"]) if factory else None
+    if not manager or manager.guard.active:
+        return room_summary(flow, de)
+    cfg = {**entry.data, **entry.options}
+    mode, reason = control_status(flow.hass.states.get(manager.vt.entity_id), cfg, de, manager.info)
+    check = night_check(cfg, mode, de)
+    return check if mode else f"{reason}\n\n{check}"
 
 
 def room_summary(flow, de):
@@ -213,6 +274,7 @@ class AdaptationSteps:
             return self.finish({})
         return self.async_show_form(
             step_id="adaptation",
+            description_placeholders={"night_check": night_dialog(self, german(self))},
             data_schema=vol.Schema(learning_fields(self.pending)),
             last_step=False,
         )

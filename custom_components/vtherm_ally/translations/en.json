@@ -96,7 +96,7 @@
       },
       "adaptation": {
         "title": "Schedule valve calibration",
-        "description": "Calibration teaches the Ally how the radiator responds when the valve opens. It is useful for a new valve or a lost calibration. Successfully calibrated valves need no repeat test.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.\n\n**Overnight** lets the valves calibrate automatically when needed. **Scheduled** lets Home Assistant check at your chosen time. **Manual only** leaves the start to you. Your heating schedule stays unchanged.\n\nChanging the overnight setting requires local Ally control and automatic profile maintenance.",
+        "description": "Calibration teaches the Ally how the radiator responds when the valve opens. It is useful for a new valve or a lost calibration. Successfully calibrated valves need no repeat test.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.\n\n**At a set time via Home Assistant** checks the selected valves independently of the two settings below. Your heating schedule stays unchanged.\n\n**Only when started manually** means you start calibration via Configure room → Calibrate now (pause VT). To prevent automatic overnight starts, the integration must be able to switch overnight calibration off.\n\n{night_check}",
         "data": {
           "learning": "When should new valves be calibrated?"
         }

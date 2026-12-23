@@ -818,6 +818,44 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         for word in ("06:30", "Frostschutz"):
             self.assertIn(word, explain(cfg, "ally", True))
 
+    async def test_night_requirements(self):
+        check = self.flows.night_check
+        for managed in (True, False):
+            for mode in ("ally", "vt", None):
+                with self.subTest(managed=managed, mode=mode):
+                    text = check({"manage": managed}, mode, True)
+                    self.assertEqual("nichts weiter" in text, managed and mode == "ally")
+                    self.assertEqual("Gerätezuordnung" in text, mode == "vt")
+                    self.assertEqual("automatisch prüfen und korrigieren" in text, not managed)
+                    self.assertEqual("pausiert" in text, mode is None)
+        self.assertIn("Wann soll", check({"manage": True, "controller": "vt"}, "vt", True))
+        self.assertIn("not be verified", check({}, None, False))
+
+    async def test_calibration_menu_check(self):
+        entry = self.flow.config_entry
+        entry.data = {"room": "abc"}
+        entry.title = "Wohnzimmer"
+        manager = N(vt=N(entity_id="climate.room"), guard=N(active=False), info={})
+        self.flow.hass.data = {"vtherm_ally": N(managers={"abc":manager})}
+        self.flow.hass.states = {"climate.room": N(state="heat", attributes={
+            "temperature_unit":"°C", "is_regulated":False})}
+        with patch.object(self.flows, "choices", return_value={"a": []}):
+            menu = await self.flow.async_step_init()
+            self.assertIn("06:30", menu["description_placeholders"]["summary"])
+            self.assertNotIn("Nachtautomatik", menu["description_placeholders"]["summary"])
+            async def dialog():
+                form = await self.flow.async_step_adaptation()
+                return form["description_placeholders"]["night_check"]
+            self.assertIn("nichts weiter", await dialog())
+            manager.info["sync_device_internal_temp"] = True
+            blocked = await dialog()
+            self.assertIn("Synchronisierung der internen Gerätetemperatur", blocked)
+            self.assertNotIn("nichts weiter", blocked)
+            self.flow.hass.states.clear()
+            self.assertIn("nicht verfügbar", await dialog())
+            manager.guard.active = True
+            self.assertIn("Einlernen läuft", await dialog())
+
     async def test_open_room_status(self):
         manager = N(vt=N(entity_id="climate.room"), guard=N(active=False),info={})
         self.flow.config_entry.data = {"room":"key"}
