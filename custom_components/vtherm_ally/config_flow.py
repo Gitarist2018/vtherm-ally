@@ -27,6 +27,11 @@ def new_room():
     }
 
 
+def calibration_prompt(de):
+    # The options form may open before the frontend refreshes its translations.
+    return "Wie möchtest du die Ventile einlernen?" if de else "How would you like to calibrate the valves?"
+
+
 def learning_fields(options, de, existing=False):
     default = "night" if options.get("adaptation_run_settings", True) else "manual"
     labels = {
@@ -39,7 +44,7 @@ def learning_fields(options, de, existing=False):
             labels["cancel"] = ("Geplanten Start löschen", "Cancel scheduled start")
     labels["manual"] = ("Automatisches Einlernen deaktivieren", "Disable automatic calibration")
     return {
-        vol.Required("learning", default="schedule" if options.get("scheduled") else default):
+        vol.Required(calibration_prompt(de) if existing else "learning", default="schedule" if options.get("scheduled") else default):
             selector.SelectSelector(selector.SelectSelectorConfig(
                 options=[{"value": key, "label": names[0 if de else 1]}
                          for key, names in labels.items()],
@@ -306,7 +311,7 @@ class AdaptationSteps:
         if user_input is not None:
             if self.config_entry.data.get(JOB):
                 return self.async_abort(reason="busy")
-            method = user_input["learning"]
+            method = user_input.get("learning") or user_input[calibration_prompt(german(self))]
             if method == "now":
                 return await self.async_step_start_now()
             if method != "schedule":

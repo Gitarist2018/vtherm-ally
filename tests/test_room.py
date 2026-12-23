@@ -775,6 +775,16 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["data"]["run_time"], "06:30:00")
         self.assertTrue(result["data"]["scheduled"])
 
+    async def test_calibration_prompt_submission(self):
+        for de in (True, False):
+            with patch.object(self.flows, "german", return_value=de), patch.object(self.flows, "vol") as vol:
+                self.flows.learning_fields({}, de, existing=True)
+                field = vol.Required.call_args.args[0]
+                self.assertEqual(field, "Wie möchtest du die Ventile einlernen?" if de else "How would you like to calibrate the valves?")
+                result = await self.flow.async_step_calibration({field: "manual"})
+                self.assertFalse(result["data"]["adaptation_run_settings"])
+                self.assertNotIn(field, result["data"])
+
     async def test_localized_calibration_choices(self):
         for de in (True, False):
             with patch.object(self.flows, "selector") as selectors:

@@ -72,7 +72,7 @@
     "step": {
       "profile": {
         "title": "Heating and room temperature",
-        "description": "**Who controls the temperature?**\n\nAutomatic mode follows VT. With VT self-regulation off, the valves use the room reading and regulate locally. With recommended settings, load sharing starts when two or more valves have valid readings.\n\nWith VT self-regulation on, VT adjusts the targets. The integration disables the external reading, room sensor mode and load sharing and resets the Ally offset to 0 °C.\n\nThese choices do not change VT settings.",
+        "description": "The integration reads both the target temperature and the self-regulation setting directly from Versatile Thermostat (VT). Choose the mode under **Versatile Thermostat → Configure → Underlyings → Self-regulation**.\n\nAutomatic mode follows VT. With VT self-regulation off, the valves use the room reading and regulate locally. With recommended settings, load sharing starts when two or more valves have valid readings.\n\nWith VT self-regulation on, VT adjusts the targets. The integration disables the external reading, room sensor mode and load sharing and resets the Ally offset to 0 °C.\n\nThese choices do not change VT settings.",
         "data": {
           "manage": "Check and correct Ally settings automatically",
           "radiator_covered": "Use the room sensor instead of the radiator sensor",
@@ -131,13 +131,7 @@
       },
       "calibration": {
         "title": "Calibrate valves",
-        "description": "**Already calibrated valves are skipped.** Allow 2 to 3 hours with heating water available for new valves or lost calibration.\n\n**Calibrate now** starts after valve selection. VT pauses throughout the room.\n\n**Schedule calibration** works well with overnight setback. Scheduling stops automatically after success or the last attempt. You do not need to clear the time.\n\n{night_check}",
-        "data": {
-          "learning": "How would you like to calibrate the valves?"
-        },
-        "data_description": {
-          "learning": "**Disable automatic calibration** cancels a scheduled start and turns off overnight calibration if the requirements above are met. To calibrate later, choose Calibrate now (pause VT) or Schedule calibration here. Normal heating control stays unchanged."
-        }
+        "description": "**Already calibrated valves are skipped.** Allow 2 to 3 hours with heating water available for new valves or lost calibration.\n\n**Calibrate now** starts after valve selection. VT pauses throughout the room.\n\n**Schedule calibration** works well with overnight setback. Scheduling stops automatically after success or the last attempt. You do not need to clear the time.\n\n{night_check}\n\n**Disable automatic calibration** cancels a scheduled start and turns off overnight calibration if the requirements above are met. To calibrate later, choose Calibrate now (pause VT) or Schedule calibration here. Normal heating control stays unchanged."
       }
     },
     "abort": {
