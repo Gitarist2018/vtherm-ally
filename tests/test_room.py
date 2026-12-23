@@ -711,7 +711,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             {
                 "profile": "Heizbetrieb und Raumtemperatur",
                 "start_now": "Jetzt einlernen (mit VT-Pause)",
-                "adaptation": "Einlernen planen oder ausschalten",
+                "adaptation": "Zeitgesteuertes Einlernen",
             },
         )
         result = await self.flow.async_step_profile({"manage": False})
@@ -784,6 +784,40 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         _, form = await self.setup_room(regulated=True, language="en")
         self.assertIn("VT adjusts", form["description_placeholders"]["mode"])
 
+    async def test_control_hints(self):
+        check = self.flows.control_status
+        ready = {"temperature_unit": "°C", "is_regulated": False}
+        for attrs, cfg, info, expected in [
+            ({"is_ready": False}, {}, {}, "gestartet"),
+            ({"temperature_unit": "°F"}, {}, {}, "Celsius"),
+            ({"temperature_unit": None}, {}, {}, "Temperatureinheit"),
+            ({}, {}, {"sync_device_internal_temp": True}, "Temperatursynchronisierung"),
+            ({"vtherm_over_climate": {"temp_synchronisation": True}}, {}, {}, "Temperatursynchronisierung"),
+            ({"configuration": {"have_valve_regulation": True}}, {}, {}, "Ventilöffnung"),
+            ({"is_regulated": None}, {}, {}, "is_regulated"),
+            ({"is_regulated": True}, {"controller": "ally"}, {}, "VT korrigiert"),
+            ({}, {"controller": "vt"}, {}, "Ally regeln"),
+        ]:
+            with self.subTest(expected=expected):
+                state = N(state="heat", attributes={**ready, **attrs})
+                mode, text = check(state, cfg, True, info)
+                self.assertIsNone(mode)
+                self.assertIn(expected, text)
+                self.assertIn("Transfer paused", check(state, cfg, False, info)[1])
+        self.assertIn("nicht verfügbar", check(None, {}, True)[1])
+        self.assertEqual(check(N(state="heat", attributes=ready), {}, True), ("ally", ""))
+
+    async def test_calibration_explanation(self):
+        explain = self.flows.learning_summary
+        cfg = self.flows.new_room()
+        self.assertIn("nachts", explain(cfg, "ally", True))
+        self.assertIn("Gerät", explain(cfg, "vt", True))
+        cfg.update(adaptation_run_settings=False)
+        self.assertIn("Nur manuell", explain(cfg, "ally", True))
+        cfg.update(scheduled=True, run_time="06:30:00", pause_vt=True)
+        for word in ("06:30", "Frostschutz"):
+            self.assertIn(word, explain(cfg, "ally", True))
+
     async def test_open_room_status(self):
         manager = N(vt=N(entity_id="climate.room"), guard=N(active=False),info={})
         self.flow.config_entry.data = {"room":"key"}
@@ -806,6 +840,6 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             {
                 "profile": "Heating and room temperature",
                 "start_now": "Calibrate now (pause VT)",
-                "adaptation": "Calibration schedule and overnight mode",
+                "adaptation": "Schedule valve calibration",
             },
         )

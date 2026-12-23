@@ -4,19 +4,19 @@
     "step": {
       "user": {
         "title": "Connect Danfoss Ally to a room",
-        "description": "**Versatile Thermostat (VT) sets the target temperature.** Schedules, occupancy and window sensors stay in VT. This integration finds the assigned Danfoss Ally valves and sends the appropriate settings through Zigbee2MQTT.\n\n**How automatic control works**\n\nWith VT self-regulation off, each valve regulates using the room sensor reading from VT. Two or more reachable valves share the heating load.\n\nWith VT self-regulation on, VT adjusts each target. The integration disables the external reading, room sensor mode and load sharing, and resets the Ally offset to 0 °C.\n\n**Before you start**\n\nAssign the Ally valves as thermostats in VT. For local valve control, set VT self-regulation to None and disable device temperature compensation. Turn off VT device temperature sync and any other temperature writers for this room, including blueprints and Ally Quirk.",
+        "description": "**Versatile Thermostat (VT) sets the target temperature.** Keep schedules, presence and window settings in VT. This integration connects VT to the Danfoss Ally valves in this room via Zigbee2MQTT.\n\n**Who controls the temperature?**\n\nAutomatic mode follows VT. With VT self-regulation off, the valves use the room reading and regulate locally. With recommended settings, load sharing starts when two or more valves have valid readings.\n\nWith VT self-regulation on, VT adjusts the targets. The integration disables the external reading, room sensor mode and load sharing and resets the Ally offset to 0 °C.\n\n**Before you start**\n\nAssign the Ally valves as thermostats in VT. For local valve control, set VT self-regulation to None and disable device temperature compensation. Turn off VT device temperature sync and any other temperature writers for this room, including blueprints and Ally Quirk.",
         "data": {
           "thermostat": "VT room thermostat",
           "learning": "When should new valves be calibrated?"
         },
         "data_description": {
           "thermostat": "Select the room once. You can check the detected radiators before saving.",
-          "learning": "Calibration teaches each Ally how its radiator responds. Allow up to three hours with hot water available. If heating is reduced overnight, choose a daytime start. Calibrated valves need no new test."
+          "learning": "By default, the valves calibrate overnight when needed. If heating is reduced at night, choose a time with hot water circulating. Allow about 2 to 3 hours."
         }
       },
       "schedule": {
         "title": "Valve adaptation schedule",
-        "description": "This schedule is only for calibration. Home Assistant checks which valves need calibration at the chosen time and disables overnight calibration on selected valves.",
+        "description": "At your chosen time Home Assistant checks which selected valves need calibration. Overnight calibration is disabled for those valves. Your VT heating schedule is unchanged.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.",
         "data": {
           "adaptation_targets": "Radiators to calibrate",
           "pause_vt": "Protected start with a whole-room VT pause",
@@ -28,7 +28,7 @@
         "data_description": {
           "adaptation_targets": "Select physical Ally valves in this room. Leave empty for all. Successfully calibrated valves are skipped.",
           "pause_vt": "Stops VT target changes from interrupting calibration. VT window and frost protection commands pause for the entire room. Supervise the test. No start without a confirmed pause. Release is attempted on completion or after 185 minutes.",
-          "run_time": "Home Assistant local time. Allow up to three hours with hot water available and a steady setpoint. The radiator may briefly warm up.",
+          "run_time": "For example, choose 09:00 if overnight setback ends at 08:00. The radiator may heat up during calibration.",
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
           "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",
           "notify": "Reports missing test data, failed starts or no confirmation after 3 hours and 5 minutes."
@@ -51,7 +51,7 @@
               "controller": "When should the integration act?"
             },
             "data_description": {
-              "controller": "Automatic follows changes to VT self-regulation. A fixed choice pauses the integration in the other mode, leaving the last device settings in place.",
+              "controller": "Leave Automatic selected to decide in VT who regulates. A fixed choice pauses updates if it conflicts with VT self-regulation.",
               "manage": "The profile is checked every five minutes and may overwrite manual Zigbee2MQTT changes. If unchecked, self-regulating valves receive only the room temperature. Resetting settings for VT control still applies.",
               "radiator_covered": "This is “Radiator covered” in Zigbee2MQTT. When enabled the room reading is used directly. Otherwise it corrects the internal sensor. If updates stop the valve falls back to its own sensor.",
               "load_mode": "With profile maintenance active in Ally mode, load sharing starts automatically when at least two Ally valves in this room are reachable. It stays off for a single valve. Select External service only when another application sends the mean.",
@@ -74,7 +74,7 @@
     "step": {
       "profile": {
         "title": "Heating and room temperature",
-        "description": "**How automatic control works**\n\nWith VT self-regulation off, each valve regulates using the room sensor reading from VT. Two or more reachable valves share the heating load.\n\nWith VT self-regulation on, VT adjusts each target. The integration disables the external reading, room sensor mode and load sharing, and resets the Ally offset to 0 °C.\n\nThese options do not change VT settings.",
+        "description": "**Who controls the temperature?**\n\nAutomatic mode follows VT. With VT self-regulation off, the valves use the room reading and regulate locally. With recommended settings, load sharing starts when two or more valves have valid readings.\n\nWith VT self-regulation on, VT adjusts the targets. The integration disables the external reading, room sensor mode and load sharing and resets the Ally offset to 0 °C.\n\nThese choices do not change VT settings.",
         "data": {
           "manage": "Check and correct Ally settings automatically",
           "radiator_covered": "Use the room sensor instead of the radiator sensor",
@@ -85,7 +85,7 @@
           "controller": "When should the integration act?"
         },
         "data_description": {
-          "controller": "Automatic follows changes to VT self-regulation. A fixed choice pauses the integration in the other mode, leaving the last device settings in place.",
+          "controller": "Leave Automatic selected to decide in VT who regulates. A fixed choice pauses updates if it conflicts with VT self-regulation.",
           "manage": "The profile is checked every five minutes and may overwrite manual Zigbee2MQTT changes. If unchecked, self-regulating valves receive only the room temperature. Resetting settings for VT control still applies.",
           "radiator_covered": "This is “Radiator covered” in Zigbee2MQTT. When enabled the room reading is used directly. Otherwise it corrects the internal sensor. If updates stop the valve falls back to its own sensor.",
           "load_mode": "With profile maintenance active in Ally mode, load sharing starts automatically when at least two Ally valves in this room are reachable. It stays off for a single valve. Select External service only when another application sends the mean.",
@@ -95,15 +95,15 @@
         }
       },
       "adaptation": {
-        "title": "Calibration schedule and overnight mode",
-        "description": "Calibration teaches each Ally how its radiator responds. Allow up to three hours with hot water available. If heating is reduced overnight, choose a daytime start. Calibrated valves need no new test.\n\nThe time is for calibration only. Your heating schedule stays unchanged. Manual mode lets you start a test from the room menu. The overnight setting is applied only in Ally mode with profile maintenance enabled.",
+        "title": "Schedule valve calibration",
+        "description": "Calibration teaches the Ally how the radiator responds when the valve opens. It is useful for a new valve or a lost calibration. Successfully calibrated valves need no repeat test.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.\n\n**Overnight** lets the valves calibrate automatically when needed. **Scheduled** lets Home Assistant check at your chosen time. **Manual only** leaves the start to you. Your heating schedule stays unchanged.\n\nChanging the overnight setting requires local Ally control and automatic profile maintenance.",
         "data": {
           "learning": "When should new valves be calibrated?"
         }
       },
       "schedule": {
         "title": "Valve adaptation schedule",
-        "description": "This schedule is only for calibration. Home Assistant checks which valves need calibration at the chosen time and disables overnight calibration on selected valves.",
+        "description": "At your chosen time Home Assistant checks which selected valves need calibration. Overnight calibration is disabled for those valves. Your VT heating schedule is unchanged.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.",
         "data": {
           "adaptation_targets": "Radiators to calibrate",
           "pause_vt": "Protected start with a whole-room VT pause",
@@ -115,7 +115,7 @@
         "data_description": {
           "adaptation_targets": "Select physical Ally valves in this room. Leave empty for all. Successfully calibrated valves are skipped.",
           "pause_vt": "Stops VT target changes from interrupting calibration. VT window and frost protection commands pause for the entire room. Supervise the test. No start without a confirmed pause. Release is attempted on completion or after 185 minutes.",
-          "run_time": "Home Assistant local time. Allow up to three hours with hot water available and a steady setpoint. The radiator may briefly warm up.",
+          "run_time": "For example, choose 09:00 if overnight setback ends at 08:00. The radiator may heat up during calibration.",
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
           "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",
           "notify": "Reports missing test data, failed starts or no confirmation after 3 hours and 5 minutes."
@@ -125,19 +125,19 @@
         "title": "Configure room",
         "menu_options": {
           "profile": "Heating and room temperature",
-          "adaptation": "Calibration schedule and overnight mode",
+          "adaptation": "Schedule valve calibration",
           "start_now": "Calibrate now (pause VT)"
         },
         "menu_option_descriptions": {
-          "profile": "Control mode, room sensor and valve profile",
-          "adaptation": "Overnight, scheduled or manual only",
-          "start_now": "Choose valves for a one-time test. VT pauses throughout the room."
+          "profile": "Choose who regulates the temperature and which sensor the valves use.",
+          "start_now": "Run once. VT pauses throughout the room, including VT frost protection.",
+          "adaptation": "Schedule calibration at your preferred time (about 2 to 3 hours) or use automatic overnight calibration."
         },
-        "description": "**Versatile Thermostat (VT) sets the target temperature.** Schedules, occupancy and window sensors stay in VT. This integration finds the assigned Danfoss Ally valves and sends the appropriate settings through Zigbee2MQTT.\n\n**Current room configuration**\n\n{summary}\n\nAutomatic mode follows VT self-regulation. Calibration is only needed for new valves or a lost calibration. "
+        "description": "**Versatile Thermostat (VT) sets the target temperature.** Keep schedules, presence and window settings in VT. This integration connects VT to the Danfoss Ally valves in this room via Zigbee2MQTT.\n\n{summary}\n\nCalibration teaches the Ally how the radiator responds when the valve opens. It is useful for a new valve or a lost calibration. Successfully calibrated valves need no repeat test."
       },
       "start_now": {
         "title": "Calibrate now (pause VT)",
-        "description": "Confirm to start a single test for the selected Ally valves. Already calibrated valves are skipped. The schedule is unchanged.\n\n**VT pauses throughout this room, including window and frost protection commands.** Supervise the test, ensure heating water is available and avoid other MQTT writes. Release is attempted on completion or after 185 minutes. Check notifications for results.",
+        "description": "Allow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.\n\nConfirm to start a single test for the selected Ally valves. Already calibrated valves are skipped. The schedule is unchanged.\n\n**VT pauses throughout this room, including window and frost protection commands.** Supervise the test, ensure heating water is available and avoid other MQTT writes. Release is attempted on completion or after 185 minutes. Check notifications for results.",
         "data": {
           "targets": "Select radiators"
         }

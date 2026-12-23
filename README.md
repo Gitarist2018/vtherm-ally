@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.13 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.14 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -86,7 +86,7 @@ Der Status wird minütlich geprüft. Bei ausbleibender Startmeldung wartet die I
 
 **Im normalen Heizbetrieb ausgeschaltet lassen.** Die Zeitplanung ist vor allem für die Ersteinrichtung bei Nachtabsenkung gedacht. Nach erfolgreichem Einlernen aller Ventile kann sie wieder ausgeschaltet werden. Die herstellereigene Nachtadaption ist eine separate Funktion.
 
-Unter **Einstellungen → Geräte & Dienste → Danfoss Ally für Versatile Thermostat → Konfigurieren → Einlernen planen oder ausschalten** die Option **Zu einer bestimmten Uhrzeit über Home Assistant** auswählen. Erst danach erscheinen Uhrzeit und Wiederholungen. Für die Regelung gibt es den separaten Menüpunkt **Heizbetrieb und Raumtemperatur**. Die Zeitsteuerung gilt je Raum. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
+Unter **Einstellungen → Geräte & Dienste → Danfoss Ally für Versatile Thermostat → Konfigurieren → Zeitgesteuertes Einlernen** die Option **Zu einer bestimmten Uhrzeit über Home Assistant** auswählen. Erst danach erscheinen Uhrzeit und Wiederholungen. Für die Regelung gibt es den separaten Menüpunkt **Heizbetrieb und Raumtemperatur**. Die Zeitsteuerung gilt je Raum. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
 
 - Wähle eine Uhrzeit mit warmem Heizwasser und drei Stunden ohne Änderungen der Solltemperatur. Voreinstellung 09:00 Uhr Ortszeit, Sekunden werden ignoriert. Während des Tests kann der Heizkörper vorübergehend warm werden. Die Integration verändert dafür keine VT-Zeitpläne.
 - Pro Ventil wird nur bei `none` oder `lost` gestartet. `found` bedeutet Erfolg. Laufende Tests werden weder neu gestartet noch abgebrochen. Bei ausgeschaltetem Home Assistant gibt es keinen nachträglichen Start außerhalb der gewählten Minute.

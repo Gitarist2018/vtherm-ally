@@ -4,19 +4,19 @@
     "step": {
       "user": {
         "title": "Danfoss Ally mit einem Raum verbinden",
-        "description": "**Versatile Thermostat (VT) legt fest, wie warm es sein soll.** Zeitpläne, Anwesenheit und Fensterkontakte bleiben in VT. Diese Integration findet die zugeordneten Danfoss Ally und überträgt die passenden Werte über Zigbee2MQTT.\n\n**So funktioniert die Automatik**\n\nOhne VT-Selbstregulierung erhalten die Ally die Temperatur des Raumfühlers. Jedes Ventil regelt selbst. Ab zwei erreichbaren Ally verteilt die Integration die Heizlast.\n\nBei aktiver VT-Selbstregulierung korrigiert VT die Sollwerte. Die Integration schaltet dann den externen Messwert, den Raumsensormodus und die Lastverteilung aus und setzt die Sollwertkorrektur am Ally auf 0 °C.\n\n**Vor dem Start**\n\nOrdne die Ally in VT als Thermostate zu. Für die Regelung durch die Ally wähle in VT bei „Selbstregelnd“ die Option „Keine“ und deaktiviere den Ausgleich der Gerätetemperatur. Schalte die interne Gerätesynchronisierung in VT und andere Temperaturübertragungen wie Blueprint oder Ally Quirk für diesen Raum aus.",
+        "description": "**Versatile Thermostat (VT) gibt die Wunschtemperatur vor.** Zeitpläne, Anwesenheit und Fensterkontakte stellst du weiterhin in VT ein. Diese Integration verbindet VT über Zigbee2MQTT mit den Danfoss Ally im Raum.\n\n**Wer regelt die Temperatur?**\n\nMit „Automatisch“ folgt die Integration deiner Einstellung in VT. Ist die Selbstregulierung in VT aus, erhalten die Ally den Messwert des Raumfühlers und regeln selbst. Mit den empfohlenen Einstellungen verteilt die Integration die Heizlast ab zwei erreichbaren Ally mit gültigen Messwerten.\n\nIst die Selbstregulierung in VT an, korrigiert VT die Sollwerte. Die Integration deaktiviert am Ally den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt die Sollwertkorrektur auf 0 °C.\n\n**Vor dem Start**\n\nOrdne die Ally in VT als Thermostate zu. Für die Regelung durch die Ally wähle in VT bei „Selbstregelnd“ die Option „Keine“ und deaktiviere den Ausgleich der Gerätetemperatur. Schalte die interne Gerätesynchronisierung in VT und andere Temperaturübertragungen wie Blueprint oder Ally Quirk für diesen Raum aus.",
         "data": {
           "thermostat": "Raumthermostat von VT",
-          "learning": "Wann sollen neue Ventile eingelernt werden?"
+          "learning": "Wann sollen die Ally bei Bedarf einlernen?"
         },
         "data_description": {
           "thermostat": "Wähle das virtuelle Thermostat dieses Raums. Vor dem Speichern siehst du die erkannten Heizkörper.",
-          "learning": "Beim Einlernen prüft der Ally, wie sein Heizkörper reagiert. Dafür braucht er bis zu drei Stunden warmes Heizwasser. Bei Nachtabsenkung wähle eine Uhrzeit am Tag. Bereits eingelernte Ventile brauchen keinen neuen Test."
+          "learning": "Standardmäßig lernen die Ally bei Bedarf nachts selbstständig ein. Bei einer Nachtabsenkung kannst du stattdessen eine Uhrzeit mit warmem Heizwasser wählen. Plane dafür etwa 2 bis 3 Stunden ein."
         }
       },
       "schedule": {
         "title": "Zeitplan für das Einlernen der Ventile",
-        "description": "Der Zeitplan gilt nur für das Einlernen. Home Assistant prüft zur gewählten Uhrzeit, welche Ventile noch eingelernt werden müssen. Die Nachtadaption der ausgewählten Ally wird deaktiviert.",
+        "description": "Home Assistant prüft zur Wunschzeit, welche ausgewählten Ventile noch eingelernt werden müssen. Dafür wird die Nachtautomatik dieser Ventile abgeschaltet. Dein Heizplan in VT bleibt unverändert.\n\nPlane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.",
         "data": {
           "adaptation_targets": "Heizkörper zum Einlernen",
           "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
@@ -28,7 +28,7 @@
         "data_description": {
           "adaptation_targets": "Die physischen Ally dieses Raums auswählen. Leer lassen für alle. Ventile mit erfolgreicher Adaption werden übersprungen.",
           "pause_vt": "Verhindert, dass VT den Test durch neue Sollwerte unterbricht. Auch VT-Fenster- und Frostschutzbefehle pausieren für den ganzen Raum. Nur beaufsichtigt verwenden. Ohne bestätigte Pause startet kein Test. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht.",
-          "run_time": "Wähle die Startzeit für den Ventiltest, zum Beispiel 09:00 Uhr nach der Nachtabsenkung. Der Test dauert bis zu drei Stunden. Der Heizkörper kann dabei warm werden.",
+          "run_time": "Beispiel: 09:00 Uhr, wenn die Nachtabsenkung um 08:00 Uhr endet. Der Heizkörper kann während des Tests warm werden.",
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
           "attempts": "Nur mit Wiederholung. Bei 3 versucht die Integration es am ersten Tag und bei Bedarf an zwei weiteren Tagen. Ein Neustart setzt den Zähler nicht zurück.",
           "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
@@ -51,7 +51,7 @@
               "controller": "Wann soll die Integration eingreifen?"
             },
             "data_description": {
-              "controller": "„Automatisch“ folgt der Selbstregulierung in VT, auch wenn du sie später änderst. Bei einer festen Auswahl pausiert die Integration im anderen Modus. Die letzten Gerätewerte bleiben bestehen.",
+              "controller": "Lass „Automatisch“ ausgewählt, wenn du in VT entscheiden möchtest, wer regelt. Eine feste Auswahl schränkt die Übertragung ein. Passt sie nicht zur Selbstregulierung in VT, pausiert die Integration.",
               "manage": "Alle fünf Minuten prüft die Integration das Profil. Manuelle Änderungen in Zigbee2MQTT können überschrieben werden. Ohne Haken erhalten selbstregelnde Ally nur die Raumtemperatur. Die Rückstellung bei aktiver VT-Regelung bleibt wirksam.",
               "radiator_covered": "Entspricht „Radiator covered“. Eingeschaltet zählt der Messwert aus dem Raum. Ausgeschaltet korrigiert er nur den internen Fühler. Bleibt die Übertragung aus, nutzt der Ally wieder seinen eigenen Fühler.",
               "load_mode": "Bei aktiver Profilpflege im Ally-Betrieb verteilt die Integration die Heizlast automatisch ab zwei erreichbaren Ally dieses Raums. Bei nur einem Ally bleibt die Verteilung aus. „Externer Dienst“ nur wählen, wenn eine andere Anwendung den Mittelwert sendet.",
@@ -74,7 +74,7 @@
     "step": {
       "profile": {
         "title": "Heizbetrieb und Raumtemperatur",
-        "description": "**So funktioniert die Automatik**\n\nOhne VT-Selbstregulierung erhalten die Ally die Temperatur des Raumfühlers. Jedes Ventil regelt selbst. Ab zwei erreichbaren Ally verteilt die Integration die Heizlast.\n\nBei aktiver VT-Selbstregulierung korrigiert VT die Sollwerte. Die Integration schaltet dann den externen Messwert, den Raumsensormodus und die Lastverteilung aus und setzt die Sollwertkorrektur am Ally auf 0 °C.\n\nDie Auswahl hier ändert keine Einstellung in VT.",
+        "description": "**Wer regelt die Temperatur?**\n\nMit „Automatisch“ folgt die Integration deiner Einstellung in VT. Ist die Selbstregulierung in VT aus, erhalten die Ally den Messwert des Raumfühlers und regeln selbst. Mit den empfohlenen Einstellungen verteilt die Integration die Heizlast ab zwei erreichbaren Ally mit gültigen Messwerten.\n\nIst die Selbstregulierung in VT an, korrigiert VT die Sollwerte. Die Integration deaktiviert am Ally den externen Messwert, den Raumsensormodus und die Lastverteilung und setzt die Sollwertkorrektur auf 0 °C.\n\nDie Auswahl hier ändert keine Einstellung in VT.",
         "data": {
           "manage": "Ally-Einstellungen automatisch prüfen und korrigieren",
           "radiator_covered": "Raumfühler statt Heizkörperfühler verwenden",
@@ -85,7 +85,7 @@
           "controller": "Wann soll die Integration eingreifen?"
         },
         "data_description": {
-          "controller": "„Automatisch“ folgt der Selbstregulierung in VT, auch wenn du sie später änderst. Bei einer festen Auswahl pausiert die Integration im anderen Modus. Die letzten Gerätewerte bleiben bestehen.",
+          "controller": "Lass „Automatisch“ ausgewählt, wenn du in VT entscheiden möchtest, wer regelt. Eine feste Auswahl schränkt die Übertragung ein. Passt sie nicht zur Selbstregulierung in VT, pausiert die Integration.",
           "manage": "Alle fünf Minuten prüft die Integration das Profil. Manuelle Änderungen in Zigbee2MQTT können überschrieben werden. Ohne Haken erhalten selbstregelnde Ally nur die Raumtemperatur. Die Rückstellung bei aktiver VT-Regelung bleibt wirksam.",
           "radiator_covered": "Entspricht „Radiator covered“. Eingeschaltet zählt der Messwert aus dem Raum. Ausgeschaltet korrigiert er nur den internen Fühler. Bleibt die Übertragung aus, nutzt der Ally wieder seinen eigenen Fühler.",
           "load_mode": "Bei aktiver Profilpflege im Ally-Betrieb verteilt die Integration die Heizlast automatisch ab zwei erreichbaren Ally dieses Raums. Bei nur einem Ally bleibt die Verteilung aus. „Externer Dienst“ nur wählen, wenn eine andere Anwendung den Mittelwert sendet.",
@@ -95,15 +95,15 @@
         }
       },
       "adaptation": {
-        "title": "Einlernen planen oder ausschalten",
-        "description": "Beim Einlernen prüft der Ally, wie sein Heizkörper reagiert. Dafür braucht er bis zu drei Stunden warmes Heizwasser. Bei Nachtabsenkung wähle eine Uhrzeit am Tag. Bereits eingelernte Ventile brauchen keinen neuen Test.\n\nDie Wunschzeit gilt nur für das Einlernen. Dein Heizplan bleibt unverändert. Bei „Nur bei manuellem Start“ kannst du über das Raummenü jederzeit einen Test starten. Die Nachtoption wird nur bei aktiver Profilpflege im Ally-Betrieb übertragen.",
+        "title": "Zeitgesteuertes Einlernen",
+        "description": "Beim Einlernen ermittelt der Ally, wie der Heizkörper auf das Öffnen des Ventils reagiert. Das ist bei neuen Ventilen oder einer verlorenen Ventilkennlinie sinnvoll. Bereits erfolgreich eingelernte Ventile brauchen keinen neuen Test.\n\nPlane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.\n\n**Nachts** übernehmen die Ally das Einlernen bei Bedarf selbst. **Zur Wunschzeit** prüft Home Assistant, ob ein Test nötig ist. **Nur manuell** bedeutet, dass du den Test selbst über „Jetzt einlernen“ startest. Dein Heizplan bleibt unverändert.\n\nDie Integration kann die Nachtautomatik nur umstellen, wenn die Ally selbst regeln und „Ally-Einstellungen automatisch prüfen und korrigieren“ aktiv ist.",
         "data": {
-          "learning": "Wann sollen neue Ventile eingelernt werden?"
+          "learning": "Wann sollen die Ally bei Bedarf einlernen?"
         }
       },
       "schedule": {
         "title": "Zeitplan für das Einlernen der Ventile",
-        "description": "Der Zeitplan gilt nur für das Einlernen. Home Assistant prüft zur gewählten Uhrzeit, welche Ventile noch eingelernt werden müssen. Die Nachtadaption der ausgewählten Ally wird deaktiviert.",
+        "description": "Home Assistant prüft zur Wunschzeit, welche ausgewählten Ventile noch eingelernt werden müssen. Dafür wird die Nachtautomatik dieser Ventile abgeschaltet. Dein Heizplan in VT bleibt unverändert.\n\nPlane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.",
         "data": {
           "adaptation_targets": "Heizkörper zum Einlernen",
           "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
@@ -115,7 +115,7 @@
         "data_description": {
           "adaptation_targets": "Die physischen Ally dieses Raums auswählen. Leer lassen für alle. Ventile mit erfolgreicher Adaption werden übersprungen.",
           "pause_vt": "Verhindert, dass VT den Test durch neue Sollwerte unterbricht. Auch VT-Fenster- und Frostschutzbefehle pausieren für den ganzen Raum. Nur beaufsichtigt verwenden. Ohne bestätigte Pause startet kein Test. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht.",
-          "run_time": "Wähle die Startzeit für den Ventiltest, zum Beispiel 09:00 Uhr nach der Nachtabsenkung. Der Test dauert bis zu drei Stunden. Der Heizkörper kann dabei warm werden.",
+          "run_time": "Beispiel: 09:00 Uhr, wenn die Nachtabsenkung um 08:00 Uhr endet. Der Heizkörper kann während des Tests warm werden.",
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
           "attempts": "Nur mit Wiederholung. Bei 3 versucht die Integration es am ersten Tag und bei Bedarf an zwei weiteren Tagen. Ein Neustart setzt den Zähler nicht zurück.",
           "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
@@ -125,19 +125,19 @@
         "title": "Raum konfigurieren",
         "menu_options": {
           "profile": "Heizbetrieb und Raumtemperatur",
-          "adaptation": "Einlernen planen oder ausschalten",
+          "adaptation": "Zeitgesteuertes Einlernen",
           "start_now": "Jetzt einlernen (mit VT-Pause)"
         },
         "menu_option_descriptions": {
-          "profile": "Regelmodus, Raumfühler und Heizkörperprofil",
-          "adaptation": "Nachtbetrieb, Wunschzeit oder nur manueller Start",
-          "start_now": "Heizkörper auswählen und einmalig testen. VT pausiert im ganzen Raum."
+          "profile": "Festlegen, wer die Temperatur regelt und welchen Fühler die Ally verwenden.",
+          "start_now": "Einmalig starten. VT pausiert im ganzen Raum, auch der Frostschutz durch VT.",
+          "adaptation": "Einlernen zur Wunschzeit planen (ca. 2 bis 3 Stunden) oder die Nachtautomatik der Ally nutzen."
         },
-        "description": "**Versatile Thermostat (VT) legt fest, wie warm es sein soll.** Zeitpläne, Anwesenheit und Fensterkontakte bleiben in VT. Diese Integration findet die zugeordneten Danfoss Ally und überträgt die passenden Werte über Zigbee2MQTT.\n\n**Aktuelle Raumkonfiguration**\n\n{summary}\n\nDie Automatik folgt der Selbstregulierung in VT. Einlernen ist nur für neue Ventile oder eine verlorene Ventilkennlinie nötig."
+        "description": "**Versatile Thermostat (VT) gibt die Wunschtemperatur vor.** Zeitpläne, Anwesenheit und Fensterkontakte stellst du weiterhin in VT ein. Diese Integration verbindet VT über Zigbee2MQTT mit den Danfoss Ally im Raum.\n\n{summary}\n\nBeim Einlernen ermittelt der Ally, wie der Heizkörper auf das Öffnen des Ventils reagiert. Das ist bei neuen Ventilen oder einer verlorenen Ventilkennlinie sinnvoll. Bereits erfolgreich eingelernte Ventile brauchen keinen neuen Test."
       },
       "start_now": {
         "title": "Jetzt einlernen (mit VT-Pause)",
-        "description": "Beim Bestätigen beginnt der einmalige Test für die ausgewählten Ally. Bereits eingelernte Heizkörper werden übersprungen. Der Zeitplan bleibt unverändert.\n\n**VT pausiert für den gesamten Raum, auch Fenster- und Frostschutzbefehle.** Nur beaufsichtigt starten. Warmes Heizwasser muss verfügbar sein. Keine weiteren MQTT-Befehle senden. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht. Das Ergebnis erscheint in den Benachrichtigungen.",
+        "description": "Plane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.\n\nBeim Bestätigen beginnt der einmalige Test für die ausgewählten Ally. Bereits eingelernte Heizkörper werden übersprungen. Der Zeitplan bleibt unverändert.\n\n**VT pausiert für den gesamten Raum, auch Fenster- und Frostschutzbefehle.** Nur beaufsichtigt starten. Warmes Heizwasser muss verfügbar sein. Keine weiteren MQTT-Befehle senden. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht. Das Ergebnis erscheint in den Benachrichtigungen.",
         "data": {
           "targets": "Heizkörper auswählen"
         }
@@ -145,12 +145,12 @@
     },
     "abort": {
       "busy": "Im Raum läuft bereits ein Einlernvorgang oder eine Prüfung. Bitte später erneut versuchen.",
-      "not_ready": "VT oder die MQTT-Entitäten für den Ventiltest sind noch nicht bereit.",
+      "not_ready": "Der Test konnte noch nicht starten. Prüfe, ob VT erreichbar ist und Zigbee2MQTT den Einlernstatus und die Steuerung des Ventiltests bereitstellt.",
       "invalid_target": "Wähle mindestens einen zugeordneten Ally dieses Raums aus.",
       "found": "Die ausgewählten Heizkörper sind bereits eingelernt. Kein Start erforderlich.",
       "no_pause": "VT hat die Raumsperre nicht bestätigt. Kein Start. Prüfe VT und bestehende Sperren.",
       "failed": "Der Startbefehl konnte nicht gesendet werden. Bitte Zigbee2MQTT prüfen.",
-      "partial": "Nur ein Teil der Startbefehle wurde gesendet. Bitte die Statuswerte prüfen und das Ergebnis abwarten."
+      "partial": "Nur einige Heizkörper haben einen Startbefehl erhalten. Prüfe den Einlernstatus in Zigbee2MQTT und warte das Ende der laufenden Tests ab."
     }
   },
   "selector": {

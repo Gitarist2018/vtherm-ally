@@ -46,39 +46,96 @@ def german(flow):
     return (language or flow.hass.config.language).startswith("de")
 
 
+def control_status(state, cfg, de, info=None):
+    """Report one actionable blocker at a time, following the VT write guards."""
+    def paused(german_text, english_text):
+        return None, ("Übertragung pausiert. " + german_text if de
+                      else "Transfer paused. " + english_text)
+
+    if not state or getattr(state, "state", None) in ("unknown", "unavailable"):
+        return paused("Das Raumthermostat ist nicht verfügbar. Prüfe in Home Assistant, ob VT für diesen Raum erreichbar ist.",
+                      "The room thermostat is unavailable. Check this room's VT entity in Home Assistant.")
+    attrs = state.attributes
+    vt = attrs.get("vtherm_over_climate") or {}
+    if attrs.get("is_ready") is False:
+        return paused("VT ist noch nicht bereit. Warte, bis VT gestartet ist, und öffne das Raummenü erneut.",
+                      "VT is not ready yet. Wait for startup to finish and reopen the room menu.")
+    if not attrs.get("temperature_unit"):
+        return paused("VT meldet noch keine Temperatureinheit. Prüfe, ob das Raumthermostat vollständig geladen ist.",
+                      "VT has not reported its temperature unit. Check that the thermostat has finished loading.")
+    if attrs["temperature_unit"] != "°C":
+        return paused("Die Integration benötigt Grad Celsius. Prüfe die Temperatureinheit von VT in Home Assistant.",
+                      "This integration requires Celsius. Check the VT temperature unit in Home Assistant.")
+    if (info or {}).get("sync_device_internal_temp") or vt.get("temp_synchronisation"):
+        return paused("VT synchronisiert die Gerätetemperatur bereits selbst. Schalte in VT die interne Temperatursynchronisierung für diesen Raum aus, damit nur eine Stelle den Messwert überträgt.",
+                      "VT already synchronizes device temperatures. Turn off internal temperature synchronization in VT for this room to avoid competing updates.")
+    if (attrs.get("configuration") or {}).get("have_valve_regulation"):
+        return paused("VT steuert die Ventilöffnung direkt. Diese Integration benötigt in VT den Typ „Thermostat über Thermostat“ (over_climate) ohne direkte Ventilsteuerung.",
+                      "VT directly controls valve opening. Use an over_climate thermostat without direct valve control.")
+    mode = controller(attrs, cfg)
+    if mode is not None:
+        return mode, ""
+    regulated = vt.get("is_regulated", attrs.get("is_regulated"))
+    if type(regulated) is not bool:
+        return paused("VT meldet noch nicht, ob die Selbstregulierung aktiv ist. Prüfe nach dem Start von VT das Attribut „is_regulated“ des Raumthermostats.",
+                      "VT has not reported its self-regulation mode. Check the thermostat's is_regulated attribute after startup.")
+    reason = ("VT korrigiert die Sollwerte. Hier ist nur die Regelung durch die Ally zugelassen."
+              if regulated else "Die Ally regeln selbst. Hier ist nur die Regelung durch VT zugelassen.")
+    reason_en = ("VT adjusts the targets, but this room only allows Ally control."
+                 if regulated else "The valves regulate locally, but this room only allows VT control.")
+    return paused(reason + " Wähle unter „Heizbetrieb und Raumtemperatur“ die Option „Automatisch“, wenn die Integration der VT-Einstellung folgen soll.",
+                  reason_en + " Select automatic control under Heating and room temperature to follow VT.")
+
+
+def learning_summary(cfg, mode, de):
+    if cfg.get("scheduled"):
+        time = cfg.get("run_time", "09:00")[:5]
+        text = (f"Home Assistant prüft um {time} Uhr, welche ausgewählten Ventile noch eingelernt werden müssen."
+                if de else f"At {time}, Home Assistant checks which selected valves still need calibration.")
+        if cfg.get("pause_vt"):
+            text += (" Während des Tests pausiert VT im ganzen Raum, auch der Frostschutz durch VT."
+                     if de else " During calibration, VT pauses for the whole room, including VT frost protection.")
+        return text
+    night = cfg.get("adaptation_run_settings", True)
+    if mode != "ally" or not cfg.get("manage"):
+        choice = ("Nachts" if night else "Nur manuell") if de else ("Overnight" if night else "Manual only")
+        return (f"„{choice}“ ist ausgewählt. Die Integration kann die Nachtautomatik nur ändern, wenn die Ally selbst regeln und die „Ally-Einstellungen automatisch prüfen und korrigieren“ aktiv ist. Bis dahin gilt die Einstellung am Gerät."
+                if de else f"Selected: {choice}. The integration can change overnight calibration only with local Ally control and automatic profile maintenance. Until then, the device setting applies.")
+    if night:
+        return ("Die Ally lernen bei Bedarf selbstständig nachts ein. Ist das Heizwasser nachts kalt, wähle eine Startzeit am Tag."
+                if de else "The valves calibrate overnight when needed. If heating water is cold overnight, choose a daytime start.")
+    return ("Nur manuell. Starte den Test bei Bedarf über „Jetzt einlernen“."
+            if de else "Manual only. Select Calibrate now when needed.")
+
+
 def room_summary(flow, de):
     """Describe configured behavior, without claiming delivery to the hardware."""
     entry = flow.config_entry
     factory = getattr(flow.hass, "data", {}).get(DOMAIN)
     manager = factory.managers.get(entry.data["room"]) if factory else None
     if not manager:
-        return "VT ist noch nicht bereit." if de else "VT is not ready yet."
+        return ("Für diesen Raum besteht noch keine Verbindung zu VT. Prüfe, ob das Raumthermostat geladen ist."
+                if de else "No connection to VT yet. Check that this room thermostat is loaded.")
     if manager.guard.active:
-        return ("Einlernen läuft. VT pausiert im ganzen Raum."
+        return ("Einlernen läuft. VT pausiert im ganzen Raum, auch der Fenster- und Frostschutz durch VT. Beaufsichtige den Test bis zum Abschluss."
                 if de else "Calibration in progress. VT is paused for this room.")
     state = flow.hass.states.get(manager.vt.entity_id)
     cfg = {**entry.data, **entry.options}
-    attrs = state.attributes if state else {}
-    mode = controller(attrs, cfg)
-    if (not state or state.state in ("unknown", "unavailable")
-            or attrs.get("is_ready") is False or attrs.get("temperature_unit") != "°C"
-            or manager.info.get("sync_device_internal_temp")):
-        mode = None
+    mode, text = control_status(state, cfg, de, manager.info)
     count = len(choices(manager))
     if mode == "vt":
         text = ("VT korrigiert die Sollwerte. Externer Messwert und Lastverteilung sind ausgeschaltet."
                 if de else "VT adjusts targets. External readings and load sharing are off.")
     elif mode == "ally":
-        text = ("Die Ally regeln selbst. Die Integration sendet aktuelle Raumwerte aus VT."
-                if de else "The valves regulate locally. The integration sends fresh VT readings.")
+        text = ("Die Ally regeln selbst. Die Integration überträgt den Raumwert aus VT, wenn er gültig und höchstens 30 Minuten alt ist."
+                if de else "The valves regulate locally. The integration sends valid VT readings up to 30 minutes old.")
         if cfg.get("manage") and load_mode(cfg) == "room":
             text += (" Die Lastverteilung beginnt ab zwei erreichbaren Ally mit gültigen Daten."
                      if de else "Load sharing starts with two reachable valves and valid data.")
-    else:
-        text = ("Übertragung pausiert. Prüfe Regelmodus, VT-Selbstregulierung und Gerätesynchronisierung."
-                if de else "Transfer paused. Check control mode, VT self-regulation and device sync.")
-    label = "Erkannte Ally" if de else "Detected valves"
-    return f"{entry.title} · {label} {count}\n\n{text}"
+    label = ("Heizkörper erkannt" if de else ("radiator detected" if count == 1 else "radiators detected"))
+    heading = "Einlernen der Ventile" if de else "Valve calibration"
+    return (f"**{entry.title}** · {count} {label}\n\n{text}\n\n"
+            f"**{heading}**\n\n{learning_summary(cfg, mode, de)}")
 
 
 def profile(options):
@@ -208,9 +265,7 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
                 ]
                 self.pending = new_room()
                 set_learning(self.pending, user_input.get("learning", "night"))
-                self.mode = controller(attrs, self.pending)
-                if attrs.get("is_ready") is False or attrs.get("temperature_unit") != "°C":
-                    self.mode = None
+                self.mode, self.pause_reason = control_status(state, self.pending, german(self))
                 self.room = reg.config_entry_id
                 self.title = state.name
                 await self.async_set_unique_id(self.room)
@@ -252,13 +307,13 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
             modes = {
                 "ally": "VT gibt die Wunschtemperatur vor. Die Ally regeln mit dem Raumfühler von VT.",
                 "vt": "VT korrigiert die Sollwerte selbst. Externer Messwert, Raumsensormodus und Lastverteilung werden deaktiviert. Die Sollwertkorrektur am Ally wird auf 0 °C gesetzt.",
-                None: "Die Übertragung ist pausiert. Prüfe, ob VT bereit ist, Celsius nutzt und direkte Ventilregelung und Gerätesynchronisierung ausgeschaltet sind.",
+                None: getattr(self, "pause_reason", ""),
             }
         else:
             modes = {
                 "ally": "VT sets the target. The valves regulate using the VT room sensor.",
                 "vt": "VT adjusts the targets. External readings, room sensor mode and load sharing are disabled. The Ally offset is reset to 0 °C.",
-                None: "Transfer paused. Check that VT is ready, uses Celsius and has direct valve control and device sync disabled.",
+                None: getattr(self, "pause_reason", ""),
             }
         if self.mode == "ally":
             if len(self.room_climates) == 1:
@@ -311,9 +366,9 @@ class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
                 else "Heating and room temperature",
                 "start_now": "Jetzt einlernen (mit VT-Pause)"
                 if de else "Calibrate now (pause VT)",
-                "adaptation": "Einlernen planen oder ausschalten"
+                "adaptation": "Zeitgesteuertes Einlernen"
                 if de
-                else "Calibration schedule and overnight mode",
+                else "Schedule valve calibration",
             },
         )
 
