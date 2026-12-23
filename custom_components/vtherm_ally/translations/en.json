@@ -53,7 +53,7 @@
       },
       "schedule": {
         "title": "Valve adaptation schedule",
-        "description": "At the selected time Home Assistant checks each valve. A test starts only for missing or lost valve characteristics. Your heating schedule stays unchanged. Turn scheduling off after successful adaptation.",
+        "description": "At the selected time Home Assistant checks each valve. A test starts only for missing or lost valve characteristics. Your heating schedule stays unchanged. Turn scheduling off after successful adaptation.A previous start command is cleared before a retry if the test is inactive.",
         "data": {
           "adaptation_targets": "Radiators to calibrate",
           "pause_vt": "Protected start with a whole-room VT pause",
@@ -125,7 +125,7 @@
       },
       "schedule": {
         "title": "Valve adaptation schedule",
-        "description": "At the selected time Home Assistant checks each valve. A test starts only for missing or lost valve characteristics. Your heating schedule stays unchanged. Turn scheduling off after successful adaptation.",
+        "description": "At the selected time Home Assistant checks each valve. A test starts only for missing or lost valve characteristics. Your heating schedule stays unchanged. Turn scheduling off after successful adaptation.A previous start command is cleared before a retry if the test is inactive.",
         "data": {
           "adaptation_targets": "Radiators to calibrate",
           "pause_vt": "Protected start with a whole-room VT pause",
@@ -194,36 +194,6 @@
         "off": "Off",
         "room": "Automatic (recommended)",
         "external": "External service"
-      }
-    }
-  },
-  "exceptions": {
-    "busy": {
-      "message": "Commissioning or a check is already in progress. Try again later."
-    },
-    "not_ready": {
-      "message": "VT or the MQTT calibration entities are not ready."
-    },
-    "invalid_target": {
-      "message": "Select at least one Ally assigned to this room."
-    },
-    "found": {
-      "message": "All selected radiators are already calibrated. No start needed."
-    },
-    "no_pause": {
-      "message": "VT did not confirm the room pause. No start. Check VT and existing inhibitions."
-    },
-    "failed": {
-      "message": "Could not send the start command. Check Zigbee2MQTT."
-    },
-    "partial": {
-      "message": "Some commands could not be sent. Check the valve states and wait for the results."
-    }
-  },
-  "entity": {
-    "button": {
-      "start_adaptation": {
-        "name": "Start calibration (pause VT room)"
       }
     }
   }

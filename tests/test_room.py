@@ -98,16 +98,78 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(c[0] == "persistent_notification" and "Kein Erfolg" in c[2]["message"] for c in calls))
         api.unset_inhibition.assert_awaited_once()
 
-    async def test_device_button(self):
-        import importlib
-        entry, snap, api = self.protected()
-        with patch.dict(sys.modules, {**modules, "homeassistant.components.button": N(ButtonEntity=object)}):
-            buttons = importlib.import_module("custom_components.vtherm_ally.button")
+    def stale_start(self):
+        self.protected()
         app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
-        button = buttons.StartButton(self.factory, "room", N(id="b", identifiers={("mqtt","b")}))
-        button.hass = self.manager.hass
-        await button.async_press()
-        self.assertEqual(self.send.call_args.args[2]["entity_id"], "select.b_adaptation_run_control")
+        control = self.states["select.a_adaptation_run_control"]
+        control.attributes["options"].append("cancel_adaptation")
+        control.state = "initiate_adaptation"
+        return control
+
+    def options_sent(self):
+        return [c.args[2]["option"] for c in self.send.call_args_list if c.args[0] == "select"]
+
+    async def test_manual_cancel_then_start(self):
+        control = self.stale_start()
+        async def confirm(*args, **kwargs):
+            if args[0] == "select":
+                control.state = args[2]["option"]
+        self.send.side_effect = confirm
+        with patch.object(app.asyncio, "sleep", new=AsyncMock()):
+            self.assertIsNone(await start_now(self.manager, ["climate.a_climate"]))
+        self.assertEqual(self.options_sent(), ["cancel_adaptation", "initiate_adaptation"])
+
+    async def test_schedule_cancel_then_start(self):
+        control = self.stale_start()
+        async def confirm(delay):
+            control.state = "idle"
+        with patch.object(app.asyncio, "sleep", new=confirm):
+            await self.at(22)
+        self.assertEqual(self.options_sent(), ["cancel_adaptation", "initiate_adaptation"])
+
+    async def test_cancel_timeout(self):
+        self.stale_start()
+        with patch.object(app.asyncio, "sleep", new=AsyncMock()):
+            self.assertEqual(await start_now(self.manager, ["climate.a_climate"]), "failed")
+        self.assertEqual(self.options_sent(), ["cancel_adaptation"])
+
+    async def test_no_restart_if_status_changes(self):
+        control = self.stale_start()
+        async def changed(delay):
+            control.state = "cancel_adaptation"
+            self.states["sensor.a_adaptation_run_status"].state = "found"
+        with patch.object(app.asyncio, "sleep", new=changed):
+            await self.at(22)
+        self.assertEqual(self.options_sent(), ["cancel_adaptation"])
+
+    async def test_stale_command_active_or_found(self):
+        self.stale_start()
+        for value in ("in_progress", "lost_in_progress", "found", "unknown"):
+            self.states["sensor.a_adaptation_run_status"].state = value
+            await start_now(self.manager, ["climate.a_climate"])
+        self.assertEqual(self.options_sent(), [])
+
+    def test_retire_only_own_buttons(self):
+        entry = N(entry_id="ally", data={"room": "test"})
+        buttons = [N(platform=app.DOMAIN, entity_id="button."+i, device_id=i,
+                     unique_id=f"test_{i}_start_adaptation") for i in ("own", "shared", "composite")]
+        mqtt = N(config_entry_id="mqtt", platform="mqtt", entity_id="button.other")
+        devices = MagicMock()
+        entities = MagicMock()
+        listed = [N(id="own", config_entry_id="ally"),
+                  N(id="shared", config_entries={"mqtt", "ally"}),
+                  N(id="composite", config_entry_id="ally", is_composite_device=True)]
+        with patch.object(app, "er") as er, patch.object(app, "dr") as dr:
+            er.async_get.return_value = entities
+            dr.async_get.return_value = devices
+            er.async_entries_for_config_entry.return_value = buttons + [mqtt]
+            dr.async_entries_for_config_entry.return_value = listed
+            er.async_entries_for_device.side_effect = lambda _, i: [mqtt] if i=="shared" else []
+            app.remove_legacy_buttons(self.manager.hass, entry)
+        self.assertEqual([x.args[0] for x in entities.async_remove.call_args_list],
+                         [b.entity_id for b in buttons])
+        devices.async_remove_device.assert_called_once_with("own")
+        devices.async_update_device.assert_called_once_with("shared", remove_config_entry_id="ally")
 
     async def test_wait_for_both_and_keep_foreign_stamp(self):
         entry, snap, api = self.protected()

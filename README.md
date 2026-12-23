@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.11 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.12 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -64,7 +64,11 @@ Run `python3.13 -m unittest discover -s tests -v` from the repository root. Test
 
 ### Einmalig starten – ohne Zeitplan
 
-Im bereits eingerichteten Raum unter **Konfigurieren → Jetzt einlernen (mit VT-Pause)** die gewünschten Ally auswählen und bestätigen. Alternativ direkt auf der HA-Geräteseite des jeweiligen MQTT-Ally **Einlernen starten (VT-Raumpause)** drücken. Die Schaltfläche startet sofort. Beide Wege benötigen die VT-Raumsperre, auch wenn sie im Zeitplan nicht ausgewählt wurde. **Während der Pause sind auch Fenster- und Frostschutzbefehle von VT für den ganzen Raum blockiert.** Nur beaufsichtigt verwenden und die Hinweise zur Freigabe unten beachten.
+Im bereits eingerichteten Raum unter **Konfigurieren → Jetzt einlernen (mit VT-Pause)** die gewünschten Ally auswählen und bestätigen. Der Sofortstart benötigt die VT-Raumsperre, auch wenn sie im Zeitplan nicht ausgewählt wurde. **Während der Pause sind auch Fenster- und Frostschutzbefehle von VT für den ganzen Raum blockiert.** Nur beaufsichtigt verwenden und die Hinweise zur Freigabe unten beachten.
+
+Pro Raum bleibt ein Konfigurationseintrag. Ab Version 0.1.12 entfallen die separaten Starttasten je Heizkörper. Beim Laden werden die alten Starttasten dieser Integration aus der Home-Assistant-Registrierung entfernt. Die MQTT-Thermostate bleiben bestehen.
+
+Bei Sofortstart und Zeitplan gilt dieselbe Prüfung. Steht der letzte Befehl noch auf `initiate_adaptation` und der Teststatus auf `none` oder `lost`, sendet die Integration zunächst `cancel_adaptation`. Sie wartet bis zu fünf Sekunden auf die Rückmeldung `cancel_adaptation` oder `idle` in Home Assistant und prüft erneut den Status. Bleibt die Rückmeldung aus, entfällt der Start. Bei `idle` startet der Test direkt. Laufende und erfolgreich eingemessene Ventile bleiben unangetastet.
 
 Der Sofortstart ändert weder Zeitplan noch Versuchszähler. Nur `none` und `lost` werden gestartet. `found` wird übersprungen. Bei einem bereits gemeldeten Lauf im Raum ist kein weiterer Start möglich. Nach dem Test erscheint eine Home-Assistant-Benachrichtigung mit dem Ergebnis je ausgewähltem Test. Ein direkt in Zigbee2MQTT gestarteter Test erhält keine nachträgliche VT-Sperre. Vor einem Update laufende Tests abschließen lassen.
 
@@ -107,4 +111,4 @@ Select physical MQTT valves in the schedule or leave empty for all. The add-on s
 
 ### Start immediately
 
-In an existing room choose **Configure → Calibrate now (pause VT)** and select valves, or press **Start calibration (pause VT room)** on the MQTT device page. Both require confirmed whole-room VT inhibition, even with scheduling disabled. The device button starts immediately. Supervise the test because VT window and frost commands are blocked as described above. No change to schedule or retry counters. Already calibrated valves are skipped. A running test in the room prevents another start. Results appear in HA notifications. Wait for any ongoing test to finish before upgrading.
+In an existing room choose **Configure → Calibrate now (pause VT)** and select valves. Separate device buttons have been retired. Scheduled and immediate starts clear a latched start command only for idle tests (none or lost) and require a control state update within five seconds before retrying. Immediate starts require confirmed whole-room VT inhibition, even with scheduling disabled. Supervise the test because VT window and frost commands are blocked as described above. No change to schedule or retry counters. Already calibrated valves are skipped. A running test in the room prevents another start. Results appear in HA notifications. Wait for any ongoing test to finish before upgrading.

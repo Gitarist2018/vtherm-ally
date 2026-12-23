@@ -53,7 +53,7 @@
       },
       "schedule": {
         "title": "Zeitplan für das Einlernen der Ventile",
-        "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten.",
+        "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten. Ein alter Startbefehl wird bei inaktivem Ventiltest vor dem Neustart zurückgesetzt.",
         "data": {
           "adaptation_targets": "Heizkörper zum Einlernen",
           "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
@@ -125,7 +125,7 @@
       },
       "schedule": {
         "title": "Zeitplan für das Einlernen der Ventile",
-        "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten.",
+        "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten. Ein alter Startbefehl wird bei inaktivem Ventiltest vor dem Neustart zurückgesetzt.",
         "data": {
           "adaptation_targets": "Heizkörper zum Einlernen",
           "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
@@ -194,36 +194,6 @@
         "off": "Aus",
         "room": "Automatisch (empfohlen)",
         "external": "Externer Dienst"
-      }
-    }
-  },
-  "exceptions": {
-    "busy": {
-      "message": "Im Raum läuft bereits ein Einlernvorgang oder eine Prüfung. Bitte später erneut versuchen."
-    },
-    "not_ready": {
-      "message": "VT oder die MQTT-Entitäten für den Ventiltest sind noch nicht bereit."
-    },
-    "invalid_target": {
-      "message": "Wähle mindestens einen zugeordneten Ally dieses Raums aus."
-    },
-    "found": {
-      "message": "Die ausgewählten Heizkörper sind bereits eingelernt. Kein Start erforderlich."
-    },
-    "no_pause": {
-      "message": "VT hat die Raumsperre nicht bestätigt. Kein Start. Prüfe VT und bestehende Sperren."
-    },
-    "failed": {
-      "message": "Der Startbefehl konnte nicht gesendet werden. Bitte Zigbee2MQTT prüfen."
-    },
-    "partial": {
-      "message": "Nur ein Teil der Startbefehle wurde gesendet. Bitte die Statuswerte prüfen und das Ergebnis abwarten."
-    }
-  },
-  "entity": {
-    "button": {
-      "start_adaptation": {
-        "name": "Einlernen starten (VT-Raumpause)"
       }
     }
   }

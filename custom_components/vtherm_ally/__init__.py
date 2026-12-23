@@ -71,7 +71,6 @@ class Factory:
     def __init__(self):
         self.rooms = {}
         self.managers = {}
-        self.discover = {}
 
     def supports(self, thermostat):
         return thermostat.unique_id in self.rooms
@@ -123,8 +122,6 @@ class Manager:
         if old:
             old.stop_listening()
         self.factory.managers[self.key] = self
-        if discover := self.factory.discover.get(self.key):
-            discover(self)
         targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
         statuses = [e for ids in targets.values() if (e := resolve(ids, STATUS))]
         if statuses:
@@ -238,8 +235,36 @@ class Manager:
                 status = self.hass.states.get(entity) if entity else None
                 if not status or status.state not in ("none", "lost"):
                     return False
+                control = self.hass.states.get(item.entity_id)
+                if not control or control.state not in ("idle", "cancel_adaptation", START):
+                    return False
+                if control.state == START:
+                    # Clear a latched command only when the status confirms inactivity.
+                    if "cancel_adaptation" not in (control.attributes.get("options") or []):
+                        return False
+                    if not await self.call_service(
+                        domain, service, {**data, "option": "cancel_adaptation"}
+                    ):
+                        return False
+                    # Wait for the MQTT state change, not just HA service completion.
+                    for _ in range(10):
+                        await asyncio.sleep(0.5)
+                        status = self.hass.states.get(entity)
+                        if not status or status.state not in ("none", "lost"):
+                            return False
+                        control = self.hass.states.get(item.entity_id)
+                        if control and control.state in ("idle", "cancel_adaptation"):
+                            break
+                    else:
+                        _LOG.warning("%s: cancel not confirmed, skipping start", item.entity_id)
+                        return False
+                    if self.guard.active and not self.guard.confirmed():
+                        return False
             elif self.paused(ids):
                 return False
+        return await self.call_service(domain, service, data)
+
+    async def call_service(self, domain, service, data):
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True)
             return True
@@ -468,6 +493,32 @@ class Manager:
                     await asyncio.sleep(2)
 
 
+def remove_legacy_buttons(hass, entry):
+    """Retire only our former start buttons and detach their device links."""
+    registry = er.async_get(hass)
+    devices = dr.async_get(hass)
+    prefix = entry.data["room"] + "_"
+    old_devices = set()
+    for item in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
+        if (item.platform == DOMAIN and item.entity_id.startswith("button.")
+                and item.unique_id.startswith(prefix)
+                and item.unique_id.endswith("_start_adaptation")):
+            old_devices.add(item.device_id)
+            registry.async_remove(item.entity_id)
+    for device in list(dr.async_entries_for_config_entry(devices, entry.entry_id)):
+        if device.id not in old_devices:
+            continue
+        remaining = er.async_entries_for_device(registry, device.id)
+        if any(e.config_entry_id == entry.entry_id for e in remaining):
+            continue
+        if getattr(device, "config_entry_id", None) == entry.entry_id:
+            # Only dedicated, empty devices. Never delete a shared MQTT device.
+            if not remaining and not getattr(device, "is_composite_device", False):
+                devices.async_remove_device(device.id)
+        elif entry.entry_id in getattr(device, "config_entries", ()):
+            devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+
+
 async def async_setup_entry(hass, entry):
     api = VThermAPI.get_vtherm_api(hass)
     if api is None or not hasattr(api, "register_feature_manager"):
@@ -492,14 +543,12 @@ async def async_setup_entry(hass, entry):
                 entry.title,
             )
 
-    await hass.config_entries.async_forward_entry_setups(entry, ["button"])
+    remove_legacy_buttons(hass, entry)
     entry.async_on_unload(async_at_started(hass, attach))
     return True
 
 
 async def async_unload_entry(hass, entry):
-    if not await hass.config_entries.async_unload_platforms(entry, ["button"]):
-        return False
     factory = hass.data[DOMAIN]
     key = entry.data["room"]
     manager = factory.managers.get(key)
