@@ -600,6 +600,38 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
 
 
 class FlowTest(unittest.IsolatedAsyncioTestCase):
+    async def test_language_and_advanced_fields(self):
+        import json
+        from pathlib import Path
+        import re
+
+        base = Path(self.flows.__file__).parent
+        default = json.loads((base / "strings.json").read_text())
+        self.assertEqual(default, json.loads((base / "translations/en.json").read_text()))
+        de = json.loads((base / "translations/de.json").read_text())
+
+        def layout(data):
+            if isinstance(data, dict):
+                return {k: layout(v) for k, v in data.items()}
+            return sorted(re.findall(r"\{\w+\}", data))
+
+        self.assertEqual(layout(default), layout(de))
+        for lang in (de, default):
+            review = lang["config"]["step"]["review"]
+            section = review["sections"]["advanced"]
+            self.assertEqual(section["data"], lang["options"]["step"]["profile"]["data"])
+            self.assertEqual(set(section["data"]), set(section["data_description"]))
+            self.assertEqual(set(lang["selector"]["learning"]["options"]),
+                             {"manual", "night", "schedule"})
+
+    async def test_manual_options_keep_heating_and_schedule_details(self):
+        await self.flow.async_step_init()
+        saved = await self.flow.async_step_adaptation({"learning": "manual"})
+        self.assertFalse(saved["data"]["scheduled"])
+        self.assertFalse(saved["data"]["adaptation_run_settings"])
+        self.assertTrue(saved["data"]["manage"])
+        self.assertEqual(saved["data"]["run_time"], "06:30:00")
+
     async def test_one_shot_keeps_options(self):
         await self.flow.async_step_init()
         self.flow.config_entry.data = {"room": "abc"}
@@ -634,6 +666,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         mocks["homeassistant.core"] = N(callback=lambda f: f)
         mocks["homeassistant"].config_entries = N(ConfigFlow=Flow, OptionsFlow=Flow)
         mocks["voluptuous"] = MagicMock()
+        mocks["homeassistant.data_entry_flow"] = N(section=MagicMock())
         with patch.dict(sys.modules, mocks):
             self.flows = importlib.import_module(
                 "custom_components.vtherm_ally.config_flow"
@@ -652,7 +685,12 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
     async def test_load_default_only_on_new_rooms(self):
         flow = self.flows.AllyFlow()
         with patch.object(self.flows, "profile") as schema:
-            await flow.async_step_profile()
+            flow.pending = self.flows.new_room()
+            flow.mode = "ally"
+            flow.title = "Test"
+            flow.room_climates = []
+            flow.hass = self.flow.hass
+            await flow.async_step_review()
             self.assertEqual(app.load_mode(schema.call_args.args[0]), "room")
             for previous, expected in [
                 ({}, "off"), ({"load_mode": "off"}, "off"),
@@ -673,7 +711,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             {
                 "profile": "Heizbetrieb und Raumtemperatur",
                 "start_now": "Jetzt einlernen (mit VT-Pause)",
-                "adaptation": "Ventile einlernen (Ersteinrichtung)",
+                "adaptation": "Einlernen planen oder ausschalten",
             },
         )
         result = await self.flow.async_step_profile({"manage": False})
@@ -682,22 +720,83 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_hide_schedule(self):
         await self.flow.async_step_init()
-        step = await self.flow.async_step_adaptation({"scheduled": False})
-        self.assertEqual(step["step_id"], "night")
-        saved = await self.flow.async_step_night({"adaptation_run_settings": True})
+        saved = await self.flow.async_step_adaptation({"learning": "night"})
+        self.assertTrue(saved["data"]["adaptation_run_settings"])
         self.assertFalse(saved["data"]["scheduled"])
         self.assertEqual(saved["data"]["run_time"], "06:30:00")
         self.assertTrue(saved["data"]["manage"])
 
-    async def test_first_setup(self):
+    async def setup_room(self, method="night", count=2, regulated=False, language="de"):
         flow = self.flows.AllyFlow()
-        flow.title = flow.room = "test"
-        step = await flow.async_step_profile({"manage": True})
-        self.assertEqual(step["step_id"], "adaptation")
-        step = await flow.async_step_adaptation({"scheduled": True})
-        self.assertEqual(step["step_id"], "schedule")
-        result = await flow.async_step_schedule({"run_time": "06:30:00"})
-        self.assertTrue(result["options"]["scheduled"])
+        flow.async_set_unique_id = AsyncMock()
+        flow._abort_if_unique_id_configured = MagicMock()
+        climates = [f"climate.ally_{i}" for i in range(count)]
+        states = {c: N(name=f"Ally {i}") for i, c in enumerate(climates)}
+        states["climate.room"] = N(name="Wohnzimmer", attributes={
+            "temperature_unit": "°C",
+            "vtherm_over_climate": {"underlying_entities": climates, "is_regulated": regulated},
+        })
+        flow.hass = N(states=states, config=N(language=language))
+        with patch.object(self.flows, "er") as registry, patch.object(
+            self.flows, "valves", return_value={str(i): [c] for i,c in enumerate(climates)}
+        ):
+            registry.async_get.return_value.async_get.return_value = N(
+                config_entry_id="room", platform="versatile_thermostat"
+            )
+            form = await flow.async_step_user({"thermostat": "climate.room", "learning": method})
+        return flow, form
+
+    async def test_first_setup(self):
+        flow, form = await self.setup_room()
+        self.assertEqual(form["step_id"], "review")
+        self.assertTrue(form["last_step"])
+        summary = form["description_placeholders"]
+        self.assertEqual(summary["valves"], "- Ally 0\n- Ally 1")
+        self.assertIn("Heizlast", summary["mode"])
+        self.assertEqual(self.flows.section.call_args.args[1], {"collapsed": True})
+        result = await flow.async_step_review({"advanced": {}})
+        self.assertEqual(result["options"], {
+            "scheduled": False, "controller": "auto", "manage": True,
+            "load_mode": "room", "radiator_covered": True,
+            "adaptation_run_settings": True, "heating_system_mode": "auto_system",
+            "algorithm_scale_factor": 1, "regulation_setpoint_offset": 0.0,
+        })
+
+    async def test_schedule_before_review(self):
+        flow, form = await self.setup_room("schedule")
+        self.assertEqual(form["step_id"], "schedule")
+        self.assertFalse(form["last_step"])
+        review = await flow.async_step_schedule({"run_time":"09:30:00", "pause_vt":True})
+        summary = review["description_placeholders"]["learning"]
+        self.assertIn("09:30", summary)
+        self.assertIn("Frostschutz", summary)
+        saved = await flow.async_step_review({"advanced":{"manage":False}})
+        self.assertTrue(saved["options"]["scheduled"])
+        self.assertFalse(saved["options"]["manage"])
+        self.assertNotIn("advanced", saved["options"])
+
+    async def test_manual_single_and_regulated(self):
+        flow, form = await self.setup_room("manual", count=1)
+        self.assertIn("bleibt die Lastverteilung aus", form["description_placeholders"]["mode"])
+        saved = await flow.async_step_review({})
+        self.assertFalse(saved["options"]["scheduled"])
+        self.assertFalse(saved["options"]["adaptation_run_settings"])
+        _, form = await self.setup_room(regulated=True, language="en")
+        self.assertIn("VT adjusts", form["description_placeholders"]["mode"])
+
+    async def test_open_room_status(self):
+        manager = N(vt=N(entity_id="climate.room"), guard=N(active=False),info={})
+        self.flow.config_entry.data = {"room":"key"}
+        self.flow.config_entry.title = "Test"
+        self.flow.hass.data = {"vtherm_ally": N(managers={"key": manager})}
+        self.flow.hass.states = {"climate.room": N(state="heat", attributes={
+            "temperature_unit":"°C", "is_regulated":True})}
+        with patch.object(self.flows, "choices", return_value={"a": [], "b": []}):
+            menu = await self.flow.async_step_init()
+            self.assertIn("VT korrigiert", menu["description_placeholders"]["summary"])
+            manager.guard.active = True
+            menu = await self.flow.async_step_init()
+            self.assertIn("pausiert", menu["description_placeholders"]["summary"])
 
     async def test_menu_english(self):
         self.flow.hass.config.language = "en"
@@ -707,6 +806,6 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             {
                 "profile": "Heating and room temperature",
                 "start_now": "Calibrate now (pause VT)",
-                "adaptation": "Valve adaptation (initial setup)",
+                "adaptation": "Calibration schedule and overnight mode",
             },
         )

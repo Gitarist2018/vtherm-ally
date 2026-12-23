@@ -4,15 +4,15 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.12 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.13 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
 1. Backup erstellen. Vorausgesetzt werden Home Assistant ab 2026.9 mit Celsius, MQTT, Zigbee2MQTT und Versatile Thermostat mit der Feature-Manager-API von vtherm_api ab 0.13.1 (VT ab 10.6.5.beta2 empfohlen). Verwende VT vom Typ over_climate ohne direkte Ventilsteuerung.
 2. In HACS unter „Benutzerdefinierte Repositories“ https://github.com/Gitarist2018/vtherm-ally als **Integration** eintragen. Hauptzweig main herunterladen, Home Assistant neu starten.
 3. Zuerst nur einen Raum testen. Den bisherigen Temperatur-Blueprint für diesen Raum vollständig abschalten. Einen vorhandenen Ally-Quirk und die VT-Synchronisierung der internen Gerätetemperatur deaktivieren. Nur ein Dienst darf den externen Temperatureingang beschreiben.
-4. Unter Einstellungen → Geräte & Dienste → Integration hinzufügen **Danfoss Ally für Versatile Thermostat** wählen. Den Raumthermostat auswählen. Der Eintrag gilt für alle erkannten Ally dieses VT. Das erstmalige Einrichten kann den Raumthermostat neu laden.
-5. Regelmodus **auto** und Profilpflege eingeschaltet lassen. Unter „Konfigurieren“ können die Werte später pro Raum angepasst werden. Die Profilprüfung startet beim Laden und läuft danach alle fünf Minuten. Bei nachträglichen Optionsänderungen die nächste Prüfung abwarten.
+4. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → Danfoss Ally für Versatile Thermostat** einmal den VT des Raums auswählen. VT bleibt für die Wunschtemperatur zuständig. Für die Regelung durch die Ally in VT Selbstregulierung, Temperaturausgleich und interne Gerätesynchronisierung ausschalten.
+5. Die voreingestellte Nachtadaption benötigt warmes Heizwasser. Bei Nachtabsenkung **Zu einer bestimmten Uhrzeit über Home Assistant** wählen oder **Nur bei manuellem Start** für einen späteren Sofortstart. Bei der Wunschzeit folgt ein zusätzlicher Schritt. Unter **Raum prüfen und speichern** Heizkörper und Regelung kontrollieren. Die voreingestellte Automatik braucht keine weiteren Eingaben. **Heizbetrieb anpassen (optional)** öffnet die Details. Das Speichern kann VT für den Raum neu laden. Bereits eingerichtete Räume behalten ihre Werte.
 6. In Zigbee2MQTT den externen Temperaturwert und Radiator covered an jedem Ventil prüfen. Bei fehlenden Werten im HA-Protokoll nach vtherm_ally suchen. Ein nicht erkanntes Gerät kann übersprungen werden, auch wenn ein anderes Ventil im Raum funktioniert.
 
 ## Temperaturübertragung ab 0.1.2
@@ -54,7 +54,7 @@ Den Raumeintrag in Danfoss Ally für Versatile Thermostat entfernen. Änderungen
 
 Each valve gets the first valid reading on startup, changes of at least 0.1 °C at least five minutes apart, and a refresh after 25 minutes. Profile checks run independently every five minutes.
 
-Add this repository to HACS as an integration, install main and restart HA. Disable competing temperature writers including VT device sync, the previous blueprint and any Ally quirk. Add Danfoss Ally for Versatile Thermostat once per over_climate room. Use auto to follow VT self-regulation. With self-regulation off, temperatures are sent in centidegrees and optional settings are maintained. With self-regulation on, the external input is disabled (-8000), covered mode and load balancing are switched off and the offset is reset to zero, regardless of profile maintenance. Fixed modes pause on mismatch. Removal leaves the last device settings in place.
+Add this repository to HACS as an integration, install main and restart HA. Disable competing temperature writers including VT device sync, the previous blueprint and any Ally quirk. Add Danfoss Ally for Versatile Thermostat once per over_climate room. Choose overnight, scheduled or manual calibration. The default flow goes directly to a review of the detected valves and control mode. Expand **Customize heating (optional)** only if you wish to adjust the defaults. Use auto to follow VT self-regulation. With self-regulation off, temperatures are sent in centidegrees and optional settings are maintained. With self-regulation on, the external input is disabled (-8000), covered mode and load balancing are switched off and the offset is reset to zero, regardless of profile maintenance. Fixed modes pause on mismatch. Removal leaves the last device settings in place.
 
 ## Development
 
@@ -86,7 +86,7 @@ Der Status wird minütlich geprüft. Bei ausbleibender Startmeldung wartet die I
 
 **Im normalen Heizbetrieb ausgeschaltet lassen.** Die Zeitplanung ist vor allem für die Ersteinrichtung bei Nachtabsenkung gedacht. Nach erfolgreichem Einlernen aller Ventile kann sie wieder ausgeschaltet werden. Die herstellereigene Nachtadaption ist eine separate Funktion.
 
-Unter **Einstellungen → Geräte & Dienste → Danfoss Ally für Versatile Thermostat → Konfigurieren → Ventile einlernen (Ersteinrichtung)** die Option **Einlernen zur Wunschzeit planen** einschalten. Erst danach erscheinen Uhrzeit und Wiederholungen. Für die Regelung gibt es den separaten Menüpunkt **Heizbetrieb und Raumtemperatur**. Die Zeitsteuerung gilt je Raum. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
+Unter **Einstellungen → Geräte & Dienste → Danfoss Ally für Versatile Thermostat → Konfigurieren → Einlernen planen oder ausschalten** die Option **Zu einer bestimmten Uhrzeit über Home Assistant** auswählen. Erst danach erscheinen Uhrzeit und Wiederholungen. Für die Regelung gibt es den separaten Menüpunkt **Heizbetrieb und Raumtemperatur**. Die Zeitsteuerung gilt je Raum. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
 
 - Wähle eine Uhrzeit mit warmem Heizwasser und drei Stunden ohne Änderungen der Solltemperatur. Voreinstellung 09:00 Uhr Ortszeit, Sekunden werden ignoriert. Während des Tests kann der Heizkörper vorübergehend warm werden. Die Integration verändert dafür keine VT-Zeitpläne.
 - Pro Ventil wird nur bei `none` oder `lost` gestartet. `found` bedeutet Erfolg. Laufende Tests werden weder neu gestartet noch abgebrochen. Bei ausgeschaltetem Home Assistant gibt es keinen nachträglichen Start außerhalb der gewählten Minute.
