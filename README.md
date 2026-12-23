@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.15 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.16 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -64,7 +64,7 @@ Run `python3.13 -m unittest discover -s tests -v` from the repository root. Test
 
 ### Einmalig starten – ohne Zeitplan
 
-Im bereits eingerichteten Raum unter **Konfigurieren → Jetzt einlernen (mit VT-Pause)** die gewünschten Ally auswählen und bestätigen. Der Sofortstart benötigt die VT-Raumsperre, auch wenn sie im Zeitplan nicht ausgewählt wurde. **Während der Pause sind auch Fenster- und Frostschutzbefehle von VT für den ganzen Raum blockiert.** Nur beaufsichtigt verwenden und die Hinweise zur Freigabe unten beachten.
+Im bereits eingerichteten Raum unter **Konfigurieren → Ventile einlernen → Jetzt einlernen (mit VT-Pause)** die gewünschten Ally auswählen und bestätigen. Der Sofortstart benötigt die VT-Raumsperre, auch wenn sie im Zeitplan nicht ausgewählt wurde. **Während der Pause sind auch Fenster- und Frostschutzbefehle von VT für den ganzen Raum blockiert.** Nur beaufsichtigt verwenden und die Hinweise zur Freigabe unten beachten.
 
 Pro Raum bleibt ein Konfigurationseintrag. Ab Version 0.1.12 entfallen die separaten Starttasten je Heizkörper. Beim Laden werden die alten Starttasten dieser Integration aus der Home-Assistant-Registrierung entfernt. Die MQTT-Thermostate bleiben bestehen.
 
@@ -84,17 +84,17 @@ Nach der Freigabe übernimmt VT die aktuell angeforderte Einstellung. Ein manuel
 
 Der Status wird minütlich geprüft. Bei ausbleibender Startmeldung wartet die Integration zwei Minuten. Nach Abschluss aller gestarteten Tests, spätestens nach 3 h 5 min oder beim Entladen der Integration, versucht sie die eigene Raumsperre freizugeben. Die Einzelpause gilt während eines gemeldeten Laufs weiter. Bei HA-Ausfall ist die Freigabe erst nach Wiederanlauf möglich. Nach einem Neustart wird der gespeicherte VT-Zeitstempel geprüft. Wenn sich die Sperre geändert hat, bleibt sie unangetastet. Bei Problemen VT-Status und Protokoll prüfen.
 
-**Im normalen Heizbetrieb ausgeschaltet lassen.** Die Zeitplanung ist vor allem für die Ersteinrichtung bei Nachtabsenkung gedacht. Nach erfolgreichem Einlernen aller Ventile kann sie wieder ausgeschaltet werden. Die herstellereigene Nachtadaption ist eine separate Funktion.
+### Wann endet die Zeitplanung?
 
-Unter **Einstellungen → Geräte & Dienste → Danfoss Ally für Versatile Thermostat → Konfigurieren → Zeitgesteuertes Einlernen** die Option **Zu einer bestimmten Uhrzeit über Home Assistant** auswählen. Erst danach erscheinen Uhrzeit und Wiederholungen. Für die Regelung gibt es den separaten Menüpunkt **Heizbetrieb und Raumtemperatur**. Die Zeitsteuerung gilt je Raum. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
+Unter **Raum konfigurieren → Ventile einlernen → Zur Wunschzeit einlernen** wählst du eine Startzeit mit etwa zwei bis drei Stunden warmem Heizwasser. Ist die Uhrzeit vorbei, startet der Plan am Folgetag. Sekunden werden ignoriert. Der Zeitplan betrifft nur die ausgewählten Ventile. Eine leere Auswahl umfasst alle erkannten Ally des Raums.
 
-- Wähle eine Uhrzeit mit warmem Heizwasser und drei Stunden ohne Änderungen der Solltemperatur. Voreinstellung 09:00 Uhr Ortszeit, Sekunden werden ignoriert. Während des Tests kann der Heizkörper vorübergehend warm werden. Die Integration verändert dafür keine VT-Zeitpläne.
-- Pro Ventil wird nur bei `none` oder `lost` gestartet. `found` bedeutet Erfolg. Laufende Tests werden weder neu gestartet noch abgebrochen. Bei ausgeschaltetem Home Assistant gibt es keinen nachträglichen Start außerhalb der gewählten Minute.
-- Die MQTT-Entitäten mit den Endungen `adaptation_run_status` (sensor), `adaptation_run_control` (select) und `adaptation_run_settings` (switch) müssen aktiviert sein. Fehlende Werte werden übersprungen. Bei fehlender Geräteerkennung die Entitäten manuell prüfen.
-- Ohne bestätigten Erfolg nach 3 Stunden und 5 Minuten erscheint optional eine dauerhafte HA-Meldung. Bei weiterhin fehlender Kennlinie wird am nächsten Tag erneut versucht. Standard sind maximal drei Starts je Ventil einschließlich des ersten. Fehlende Entitäten zählen nicht als Start. Ein bestätigter Erfolg beendet die Serie.
-- Zum Zurücksetzen die Zeitsteuerung ausschalten und bei verfügbaren Geräten mindestens eine Minute warten. Die vorherige Einstellung der Nachtadaption wird wiederhergestellt. Anschließend gilt die normale Profilpflege. Vor dem Entfernen der Integration die Wiederherstellung prüfen.
+**Du musst die Uhrzeit nicht löschen.** Home Assistant meldet das Ergebnis pro Heizkörper in den Benachrichtigungen. Erfolgreich eingelernte Ventile werden übersprungen. Für offene Ventile gibt es standardmäßig bis zu drei Termine einschließlich des ersten, jeweils am nächsten Tag zur gleichen Uhrzeit. Auch verpasste Termine oder nicht erreichbare Geräte zählen. Außerhalb der gewählten Minute wird kein Start nachgeholt. Nach spätestens 3 Stunden und 5 Minuten ohne Erfolgsbestätigung gilt ein Versuch als unbestätigt.
 
-**English:** Optional scheduling overrides overnight adaptation independently of profile management. Defaults to 09:00 local time, up to three daily attempts per valve, with persistent HA notifications on failure. Only missing or lost valve characteristics trigger a run. Keep heating water available and setpoints stable for three hours. Disable scheduling and allow one minute for restoration before removing the integration.
+Nach Erfolg oder Ausschöpfen der Versuche endet der Plan automatisch. Nur zum vorzeitigen Abbestellen eines zukünftigen Starts wählst du **Raum konfigurieren → Ventile einlernen → Geplanten Start löschen**. Ein laufender Einlernvorgang wird dadurch nicht abgebrochen. Die separate Nachtautomatik wird bei erreichbaren Ventilen wieder auf den vorherigen Stand gesetzt. Anschließend gilt die normale Profilpflege. Prüfe die Wiederherstellung vor dem Entfernen der Integration.
+
+Die MQTT-Entitäten mit den Endungen `adaptation_run_status`, `adaptation_run_control` und `adaptation_run_settings` müssen aktiviert sein. Beim Wechsel von einer älteren Version werden laufende Versuche berücksichtigt. Ergebnisse werden auch bei Erfolg gemeldet.
+
+**English:** Choose **Configure room → Calibrate valves → Schedule calibration**. The first attempt counts toward the default limit of three daily appointments. Missed appointments count too. Only unconfirmed valves are retried. Home Assistant reports results per radiator and removes the schedule automatically after success or the final attempt. Use **Cancel scheduled start** only to prevent a future start. The previous overnight setting resumes once devices are available.
 
 ## Icon credits
 
@@ -111,4 +111,4 @@ Select physical MQTT valves in the schedule or leave empty for all. The add-on s
 
 ### Start immediately
 
-In an existing room choose **Configure → Calibrate now (pause VT)** and select valves. Separate device buttons have been retired. Scheduled and immediate starts clear a latched start command only for idle tests (none or lost) and require a control state update within five seconds before retrying. Immediate starts require confirmed whole-room VT inhibition, even with scheduling disabled. Supervise the test because VT window and frost commands are blocked as described above. No change to schedule or retry counters. Already calibrated valves are skipped. A running test in the room prevents another start. Results appear in HA notifications. Wait for any ongoing test to finish before upgrading.
+In an existing room choose **Configure → Calibrate valves → Calibrate now (pause VT)** and select valves. Separate device buttons have been retired. Scheduled and immediate starts clear a latched start command only for idle tests (none or lost) and require a control state update within five seconds before retrying. Immediate starts require confirmed whole-room VT inhibition, even with scheduling disabled. Supervise the test because VT window and frost commands are blocked as described above. No change to schedule or retry counters. Already calibrated valves are skipped. A running test in the room prevents another start. Results appear in HA notifications. Wait for any ongoing test to finish before upgrading.

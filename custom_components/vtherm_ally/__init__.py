@@ -18,7 +18,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt
 from vtherm_api import VThermAPI
 
-from .adaptation import FINISHED, NIGHT, RUNNING, START, STATUS, process
+from .adaptation import FINISHED, NIGHT, RUNNING, START, STATUS, JOB, scheduled_tick
 from .guard import RoomGuard
 from .logic import (
     DOMAIN,
@@ -148,7 +148,8 @@ class Manager:
         ):
             return
         entry = self.factory.rooms[self.key]
-        if not self.guard.active and not entry.options.get("scheduled") and not entry.data.get("adaptations"):
+        if (not self.guard.active and not entry.options.get("scheduled")
+                and not any(entry.data.get(k) for k in ("adaptations", JOB, "calibration_notice"))):
             return
         self.adapt_task = asyncio.current_task()
         try:
@@ -159,10 +160,12 @@ class Manager:
                 return
             targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
             registry = er.async_get(self.hass)
+            devices = {}
             for sensor, ids in targets.items():
                 target = registry.async_get(sensor)
                 if target and target.device_id:
-                    await process(self, entry, target.device_id, ids, now)
+                    devices[target.device_id] = ids
+            await scheduled_tick(self, entry, devices, now)
         finally:
             self.adapt_task = None
 

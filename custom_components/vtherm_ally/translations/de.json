@@ -16,22 +16,20 @@
       },
       "schedule": {
         "title": "Zeitplan für das Einlernen der Ventile",
-        "description": "Home Assistant prüft zur Wunschzeit, welche ausgewählten Ventile noch eingelernt werden müssen. Dafür wird die Nachtautomatik dieser Ventile abgeschaltet. Dein Heizplan in VT bleibt unverändert.\n\nPlane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.",
+        "description": "**Du musst die Uhrzeit nicht löschen.** Home Assistant startet zum nächsten gewählten Zeitpunkt. Erfolgreich eingelernte Ventile werden übersprungen. Du erhältst nach jedem Durchgang eine Benachrichtigung mit dem Ergebnis je Heizkörper.\n\nNur Ventile ohne bestätigten Erfolg werden bei aktivierter Wiederholung am nächsten Tag erneut geprüft. Nach Erfolg oder dem letzten Versuch endet die Planung automatisch. Danach gilt wieder die bisherige Einstellung für das nächtliche Einlernen. Dein Heizplan bleibt unverändert.",
         "data": {
           "adaptation_targets": "Heizkörper zum Einlernen",
           "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
           "run_time": "Uhrzeit für den Ventiltest",
           "retry": "Bei ausbleibendem Erfolg am nächsten Tag erneut versuchen",
-          "attempts": "Maximale Anzahl der Versuche je Ventil",
-          "notify": "Bei Problemen in Home Assistant benachrichtigen"
+          "attempts": "Maximale Anzahl der Versuche je Ventil"
         },
         "data_description": {
           "adaptation_targets": "Die physischen Ally dieses Raums auswählen. Leer lassen für alle. Ventile mit erfolgreicher Adaption werden übersprungen.",
           "pause_vt": "Verhindert, dass VT den Test durch neue Sollwerte unterbricht. Auch VT-Fenster- und Frostschutzbefehle pausieren für den ganzen Raum. Nur beaufsichtigt verwenden. Ohne bestätigte Pause startet kein Test. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht.",
-          "run_time": "Beispiel: 09:00 Uhr, wenn die Nachtabsenkung um 08:00 Uhr endet. Der Heizkörper kann während des Tests warm werden.",
+          "run_time": "Wähle eine Uhrzeit, ab der etwa 2 bis 3 Stunden warmes Heizwasser verfügbar ist. Ist die Uhrzeit heute schon vorbei, beginnt der erste Versuch morgen.",
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
-          "attempts": "Nur mit Wiederholung. Bei 3 versucht die Integration es am ersten Tag und bei Bedarf an zwei weiteren Tagen. Ein Neustart setzt den Zähler nicht zurück.",
-          "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
+          "attempts": "Der erste Versuch zählt mit. Bei 3 gibt es höchstens zwei Wiederholungen. Ohne Wiederholung gilt ein einziger Versuch. Auch ein verpasster Termin oder ein nicht erreichbares Ventil zählt als Versuch."
         }
       },
       "review": {
@@ -94,52 +92,48 @@
           "heating_system_mode": "Der Ally passt seine Regelung an die Heizungsart an. Bei einer eigenen Kesselheizung kannst du „Kesselbetrieb“ wählen. Im Zweifel lass den Ally automatisch entscheiden."
         }
       },
-      "adaptation": {
-        "title": "Zeitgesteuertes Einlernen",
-        "description": "Beim Einlernen ermittelt der Ally, wie der Heizkörper auf das Öffnen des Ventils reagiert. Das ist bei neuen Ventilen oder einer verlorenen Ventilkennlinie sinnvoll. Bereits erfolgreich eingelernte Ventile brauchen keinen neuen Test.\n\nPlane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.\n\n**Zur Wunschzeit** prüft Home Assistant die ausgewählten Ventile. Für diesen Zeitplan sind die beiden Einstellungen unten nicht erforderlich. Dein Heizplan bleibt unverändert.\n\n**Nur bei manuellem Start** bedeutet, dass du den Einlernvorgang selbst über „Raum konfigurieren“ → „Jetzt einlernen (mit VT-Pause)“ startest. Damit der Ally dabei auch nachts nicht von selbst startet, muss die Integration seine Nachtautomatik ausschalten können.\n\n{night_check}",
-        "data": {
-          "learning": "Wann sollen die Ally bei Bedarf einlernen?"
-        }
-      },
       "schedule": {
         "title": "Zeitplan für das Einlernen der Ventile",
-        "description": "Home Assistant prüft zur Wunschzeit, welche ausgewählten Ventile noch eingelernt werden müssen. Dafür wird die Nachtautomatik dieser Ventile abgeschaltet. Dein Heizplan in VT bleibt unverändert.\n\nPlane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.",
+        "description": "**Du musst die Uhrzeit nicht löschen.** Home Assistant startet zum nächsten gewählten Zeitpunkt. Erfolgreich eingelernte Ventile werden übersprungen. Du erhältst nach jedem Durchgang eine Benachrichtigung mit dem Ergebnis je Heizkörper.\n\nNur Ventile ohne bestätigten Erfolg werden bei aktivierter Wiederholung am nächsten Tag erneut geprüft. Nach Erfolg oder dem letzten Versuch endet die Planung automatisch. Danach gilt wieder die bisherige Einstellung für das nächtliche Einlernen. Dein Heizplan bleibt unverändert.",
         "data": {
           "adaptation_targets": "Heizkörper zum Einlernen",
           "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
           "run_time": "Uhrzeit für den Ventiltest",
           "retry": "Bei ausbleibendem Erfolg am nächsten Tag erneut versuchen",
-          "attempts": "Maximale Anzahl der Versuche je Ventil",
-          "notify": "Bei Problemen in Home Assistant benachrichtigen"
+          "attempts": "Maximale Anzahl der Versuche je Ventil"
         },
         "data_description": {
           "adaptation_targets": "Die physischen Ally dieses Raums auswählen. Leer lassen für alle. Ventile mit erfolgreicher Adaption werden übersprungen.",
           "pause_vt": "Verhindert, dass VT den Test durch neue Sollwerte unterbricht. Auch VT-Fenster- und Frostschutzbefehle pausieren für den ganzen Raum. Nur beaufsichtigt verwenden. Ohne bestätigte Pause startet kein Test. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht.",
-          "run_time": "Beispiel: 09:00 Uhr, wenn die Nachtabsenkung um 08:00 Uhr endet. Der Heizkörper kann während des Tests warm werden.",
+          "run_time": "Wähle eine Uhrzeit, ab der etwa 2 bis 3 Stunden warmes Heizwasser verfügbar ist. Ist die Uhrzeit heute schon vorbei, beginnt der erste Versuch morgen.",
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
-          "attempts": "Nur mit Wiederholung. Bei 3 versucht die Integration es am ersten Tag und bei Bedarf an zwei weiteren Tagen. Ein Neustart setzt den Zähler nicht zurück.",
-          "notify": "Meldung bei fehlenden Testwerten, fehlgeschlagenem Start oder wenn nach 3 Stunden und 5 Minuten keine Bestätigung vorliegt."
+          "attempts": "Der erste Versuch zählt mit. Bei 3 gibt es höchstens zwei Wiederholungen. Ohne Wiederholung gilt ein einziger Versuch. Auch ein verpasster Termin oder ein nicht erreichbares Ventil zählt als Versuch."
         }
       },
       "navigation": {
         "title": "Raum konfigurieren",
         "menu_options": {
           "profile": "Heizbetrieb und Raumtemperatur",
-          "adaptation": "Zeitgesteuertes Einlernen",
-          "start_now": "Jetzt einlernen (mit VT-Pause)"
+          "calibration": "Ventile einlernen"
         },
         "menu_option_descriptions": {
           "profile": "Festlegen, wer die Temperatur regelt und welchen Fühler die Ally verwenden.",
-          "start_now": "Einmalig starten. VT pausiert im ganzen Raum, auch der Frostschutz durch VT.",
-          "adaptation": "Einlernen zur Wunschzeit planen (ca. 2 bis 3 Stunden) oder die Nachtautomatik der Ally nutzen."
+          "calibration": "Sofort starten, eine Wunschzeit planen oder die Nachtautomatik der Ally einstellen."
         },
         "description": "**Versatile Thermostat (VT) gibt die Wunschtemperatur vor.** Zeitpläne, Anwesenheit und Fensterkontakte stellst du weiterhin in VT ein. Diese Integration verbindet VT über Zigbee2MQTT mit den Danfoss Ally im Raum.\n\n{summary}\n\nBeim Einlernen ermittelt der Ally, wie der Heizkörper auf das Öffnen des Ventils reagiert. Das ist bei neuen Ventilen oder einer verlorenen Ventilkennlinie sinnvoll. Bereits erfolgreich eingelernte Ventile brauchen keinen neuen Test."
       },
       "start_now": {
         "title": "Jetzt einlernen (mit VT-Pause)",
-        "description": "Plane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.\n\nBeim Bestätigen beginnt der einmalige Test für die ausgewählten Ally. Bereits eingelernte Heizkörper werden übersprungen. Der Zeitplan bleibt unverändert.\n\n**VT pausiert für den gesamten Raum, auch Fenster- und Frostschutzbefehle.** Nur beaufsichtigt starten. Warmes Heizwasser muss verfügbar sein. Keine weiteren MQTT-Befehle senden. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht. Das Ergebnis erscheint in den Benachrichtigungen.",
+        "description": "Plane etwa 2 bis 3 Stunden mit warmem Heizwasser ein. Bei Nachtabsenkung wähle eine Uhrzeit am Tag, zu der die Heizung bereits warm ist.\n\nBeim Bestätigen beginnt der einmalige Einlernvorgang für die ausgewählten Ally. Bereits eingelernte Heizkörper werden übersprungen. Der Zeitplan bleibt unverändert.\n\n**VT pausiert für den gesamten Raum, auch Fenster- und Frostschutzbefehle.** Nur beaufsichtigt starten. Warmes Heizwasser muss verfügbar sein. Keine weiteren MQTT-Befehle senden. Die Freigabe wird nach Abschluss oder spätestens nach 3 h 5 min versucht. Das Ergebnis erscheint in den Benachrichtigungen.",
         "data": {
           "targets": "Heizkörper auswählen"
+        }
+      },
+      "calibration": {
+        "title": "Ventile einlernen",
+        "description": "**Bereits eingelernte Ventile werden übersprungen.** Plane für neue Ventile oder eine verlorene Ventilkennlinie etwa 2 bis 3 Stunden mit warmem Heizwasser ein.\n\n**Jetzt einlernen (mit VT-Pause)** startet nach der Auswahl und Bestätigung der Heizkörper. VT pausiert dabei im gesamten Raum.\n\n**Zur Wunschzeit einlernen** eignet sich bei Nachtabsenkung. Bei Bedarf werden nur die noch offenen Ventile am nächsten Tag zur gleichen Uhrzeit erneut geprüft. Die Planung endet nach Erfolg oder dem letzten Versuch automatisch. Du musst die Uhrzeit nicht löschen.\n\n**Nur bei manuellem Start** schaltet die Nachtautomatik aus. Zum Einlernen wähle später hier „Jetzt einlernen (mit VT-Pause)“. Die Auswahl „Automatisch nachts durch den Ally“ oder „Nur bei manuellem Start“ ersetzt einen bestehenden Zeitplan.\n\n{night_check}",
+        "data": {
+          "learning": "Wie möchtest du die Ventile einlernen?"
         }
       }
     },
@@ -178,7 +172,7 @@
     "learning": {
       "options": {
         "night": "Automatisch nachts durch den Ally",
-        "schedule": "Zu einer bestimmten Uhrzeit über Home Assistant",
+        "schedule": "Zur Wunschzeit einlernen",
         "manual": "Nur bei manuellem Start"
       }
     }

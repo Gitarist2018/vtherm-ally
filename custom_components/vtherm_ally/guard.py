@@ -43,6 +43,10 @@ class RoomGuard:
             else:
                 label = "Kein Erfolg bestätigt" if de else "Success unconfirmed"
             lines.append(f"{entity} — {label} ({result})")
+        if any((getattr(self.manager.hass.states.get(entity), "state", None) != "found")
+               for entity in record["statuses"]):
+            lines.append("Prüfe den Ventilstatus und das Heizwasser. Bei Bedarf kannst du unter „Raum konfigurieren“ → „Ventile einlernen“ → „Zur Wunschzeit einlernen“ einen weiteren Versuch planen."
+                         if de else "Check valve status and heating water. If necessary, choose Configure room → Calibrate valves → Schedule calibration.")
         if not released:
             lines.append("VT-Sperre prüfen." if de else "Check VT inhibition.")
         await self.manager.send("persistent_notification", "create", {

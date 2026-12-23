@@ -252,7 +252,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.at(22, 9, 3)
         await self.manager.tick(None)
         self.assertIn("number.a_" + EXTERNAL,
-                      [c.args[2]["entity_id"] for c in self.send.call_args_list])
+                      [c.args[2].get("entity_id") for c in self.send.call_args_list])
 
     async def test_manual_run_then_resume(self):
         entry = self.schedule()
@@ -283,7 +283,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         for name in "ab":
             self.states[f"sensor.{name}_adaptation_run_status"].state = "in_progress"
         self.assertEqual([c[0] for c in await self.at(22, 13)],
-                         ["persistent_notification"] * 2)
+                         ["persistent_notification"])
         entry.options["scheduled"] = False
         self.assertEqual(await self.at(22, 14), [])
         await self.manager.tick(None)
@@ -523,7 +523,7 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         entry.options.update(scheduled=True, run_time="09:00:00")
         self.manager.hass.config = N(language="de")
         self.manager.hass.config_entries = N(
-            async_update_entry=lambda e, data: setattr(e, "data", data)
+            async_update_entry=lambda e, **fields: vars(e).update(fields)
         )
         for name in "ab":
             for domain, key, value in [
@@ -547,6 +547,62 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.manager.adapt_tick(None)
         return [c.args for c in self.send.call_args_list]
 
+    async def test_completion_without_retry_or_reminder(self):
+        entry = self.schedule()
+        entry.options.update(adaptation_run_settings=False, attempts=3, retry=True)
+        await self.at(22)
+        self.states["sensor.a_adaptation_run_status"].state = "found"
+        self.states["sensor.b_adaptation_run_status"].state = "in_progress"
+        self.assertEqual(await self.at(22, 10), [])
+        self.states["sensor.a_adaptation_run_status"].state = "unavailable"
+        self.states["sensor.b_adaptation_run_status"].state = "found"
+        calls = await self.at(22, 11)
+        self.assertEqual(len(calls), 1)
+        message = calls[0][2]["message"]
+        self.assertEqual(message.count("erfolgreich eingelernt"), 2)
+        self.assertIn("automatisch ausgeschaltet", message)
+        self.assertFalse(entry.options["scheduled"])
+        self.assertNotIn("run_time", entry.options)
+        self.assertFalse(entry.options["adaptation_run_settings"])
+        self.assertNotIn("calibration_job", entry.data)
+        self.assertFalse(any(c[0] == "select" for c in await self.at(23)))
+
+    async def test_no_retry_failed_start_and_new_plan(self):
+        entry = self.schedule()
+        entry.options.update(retry=False, adaptation_targets=["climate.a_climate"])
+        self.states["select.a_adaptation_run_control"].state = "unavailable"
+        calls = await self.at(22)
+        notice = next(c[2] for c in calls if c[0] == "persistent_notification")
+        self.assertIn("Zur Wunschzeit einlernen", notice["message"])
+        self.assertFalse(entry.options["scheduled"])
+        self.assertNotIn("run_time", entry.options)
+        self.assertFalse(any(c[0] == "select" for c in await self.at(23)))
+
+    async def test_missed_start_is_not_run_late(self):
+        entry = self.schedule()
+        entry.options.update(run_at=datetime(2026, 12, 22, 9, tzinfo=UTC).timestamp(), attempts=2)
+        calls = await self.at(22, 11)
+        self.assertFalse(any(c[0] == "select" for c in calls))
+        self.assertIn("23.12.2026 um 09:00", calls[-1][2]["message"])
+        self.assertTrue(entry.options["scheduled"])
+        self.states["sensor.a_adaptation_run_status"].state = "found"
+        calls = await self.at(23)
+        self.assertEqual([c[2]["entity_id"] for c in calls if c[0] == "select"],
+                         ["select.b_adaptation_run_control"])
+        await self.at(23, 13)
+        self.assertFalse(entry.options["scheduled"])
+
+    async def test_notification_retry_does_not_restart_calibration(self):
+        entry = self.schedule()
+        for name in "ab":
+            self.states[f"sensor.{name}_adaptation_run_status"].state = "found"
+        with patch.object(self.manager, "send", AsyncMock(return_value=False)):
+            await self.at(22, 8)
+        self.assertFalse(entry.options["scheduled"])
+        self.assertIn("calibration_notice", entry.data)
+        self.assertEqual([c[0] for c in await self.at(22)], ["persistent_notification"])
+        self.assertNotIn("calibration_notice", entry.data)
+
     async def test_daily_schedule(self):
         entry = self.schedule()
         self.assertEqual(len(await self.at(22, 8, 59)), 2)
@@ -569,20 +625,21 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
                 ["select.b_adaptation_run_control"],
             )
             await self.at(d, 13)
-        self.assertEqual(await self.at(25), [])
-        entry.options["scheduled"] = False
-        self.assertEqual([c[1] for c in await self.at(25, 10)], ["turn_on", "turn_on"])
+        self.assertFalse(entry.options["scheduled"])
+        self.assertNotIn("run_time", entry.options)
+        self.assertEqual([c[1] for c in await self.at(25)], ["turn_on", "turn_on"])
+        self.assertEqual(await self.at(25, 10), [])
         self.assertFalse(entry.data["adaptations"])
 
     async def test_scheduled_guards(self):
         entry = self.schedule()
         entry.options["notify"] = False
         for status in (
-            "found",
             "in_progress",
             "lost_in_progress",
             "unknown",
             "unavailable",
+            "found",
         ):
             for name in "ab":
                 self.states[f"sensor.{name}_adaptation_run_status"].state = status
@@ -626,11 +683,11 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_manual_options_keep_heating_and_schedule_details(self):
         await self.flow.async_step_init()
-        saved = await self.flow.async_step_adaptation({"learning": "manual"})
+        saved = await self.flow.async_step_calibration({"learning": "manual"})
         self.assertFalse(saved["data"]["scheduled"])
         self.assertFalse(saved["data"]["adaptation_run_settings"])
         self.assertTrue(saved["data"]["manage"])
-        self.assertEqual(saved["data"]["run_time"], "06:30:00")
+        self.assertNotIn("run_time", saved["data"])
 
     async def test_one_shot_keeps_options(self):
         await self.flow.async_step_init()
@@ -640,7 +697,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.flows, "choices", return_value={"climate.a": []}), patch.object(
             self.flows, "start_now", new=AsyncMock(return_value=None)
         ) as start:
-            form = await self.flow.async_step_start_now()
+            form = await self.flow.async_step_calibration({"learning":"now"})
             self.assertEqual(form["step_id"], "start_now")
             done = await self.flow.async_step_start_now({"targets": ["climate.a"]})
             self.assertEqual(done["data"], self.flow.config_entry.options)
@@ -674,6 +731,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         self.flow = self.flows.AllyOptions()
         self.flow.hass = N(config=N(language="de"))
         self.flow.config_entry = N(
+            data={"room":"abc"},
             options={
                 "scheduled": True,
                 "run_time": "06:30:00",
@@ -710,20 +768,42 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             menu["menu_options"],
             {
                 "profile": "Heizbetrieb und Raumtemperatur",
-                "start_now": "Jetzt einlernen (mit VT-Pause)",
-                "adaptation": "Zeitgesteuertes Einlernen",
+                "calibration": "Ventile einlernen",
             },
         )
         result = await self.flow.async_step_profile({"manage": False})
         self.assertEqual(result["data"]["run_time"], "06:30:00")
         self.assertTrue(result["data"]["scheduled"])
 
+    async def test_localized_calibration_choices(self):
+        for de in (True, False):
+            with patch.object(self.flows, "selector") as selectors:
+                self.flows.learning_fields({"scheduled": True}, de, existing=True)
+                values = selectors.SelectSelectorConfig.call_args.kwargs["options"]
+                labels = {item["value"]: item["label"] for item in values}
+                self.assertEqual(set(labels), {"night", "schedule", "manual", "now", "cancel"})
+                self.assertEqual(labels["schedule"], "Zur Wunschzeit einlernen" if de else "Schedule calibration")
+                self.assertTrue(all(k != v for k, v in labels.items()))
+
+    async def test_plan_and_cancel(self):
+        app.dt.now.return_value = datetime(2026, 12, 22, 10, tzinfo=UTC)
+        await self.flow.async_step_init()
+        planned = await self.flow.async_step_schedule({"run_time":"06:30:55","attempts":3, "retry":True})
+        cfg = planned["data"]
+        self.assertEqual(cfg["run_at"], datetime(2026,12,23,6,30,tzinfo=UTC).timestamp())
+        self.assertEqual(cfg["run_time"], "06:30:00")
+        self.flow.config_entry.options = cfg
+        cancelled = await self.flow.async_step_calibration({"learning": "cancel"})
+        self.assertNotIn("run_time", cancelled["data"])
+        self.assertFalse(cancelled["data"]["scheduled"])
+        self.assertTrue(cancelled["data"]["manage"])
+
     async def test_hide_schedule(self):
         await self.flow.async_step_init()
-        saved = await self.flow.async_step_adaptation({"learning": "night"})
+        saved = await self.flow.async_step_calibration({"learning": "night"})
         self.assertTrue(saved["data"]["adaptation_run_settings"])
         self.assertFalse(saved["data"]["scheduled"])
-        self.assertEqual(saved["data"]["run_time"], "06:30:00")
+        self.assertNotIn("run_time", saved["data"])
         self.assertTrue(saved["data"]["manage"])
 
     async def setup_room(self, method="night", count=2, regulated=False, language="de"):
@@ -763,6 +843,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
         })
 
     async def test_schedule_before_review(self):
+        app.dt.now.return_value = datetime(2026, 12, 22, 8, tzinfo=UTC)
         flow, form = await self.setup_room("schedule")
         self.assertEqual(form["step_id"], "schedule")
         self.assertFalse(form["last_step"])
@@ -844,7 +925,7 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("06:30", menu["description_placeholders"]["summary"])
             self.assertNotIn("Nachtautomatik", menu["description_placeholders"]["summary"])
             async def dialog():
-                form = await self.flow.async_step_adaptation()
+                form = await self.flow.async_step_calibration()
                 return form["description_placeholders"]["night_check"]
             self.assertIn("nichts weiter", await dialog())
             manager.info["sync_device_internal_temp"] = True
@@ -877,7 +958,6 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
             menu["menu_options"],
             {
                 "profile": "Heating and room temperature",
-                "start_now": "Calibrate now (pause VT)",
-                "adaptation": "Schedule valve calibration",
+                "calibration": "Calibrate valves",
             },
         )

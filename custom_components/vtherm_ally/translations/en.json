@@ -16,22 +16,20 @@
       },
       "schedule": {
         "title": "Valve adaptation schedule",
-        "description": "At your chosen time Home Assistant checks which selected valves need calibration. Overnight calibration is disabled for those valves. Your VT heating schedule is unchanged.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.",
+        "description": "**You do not need to clear the time.** Home Assistant starts at the next occurrence of the chosen time and skips calibrated valves. A notification after each round reports the result per radiator.\n\nWith retries enabled, only unconfirmed valves are checked again the next day. Scheduling ends automatically after success or the last attempt. Previous overnight calibration settings resume. Your heating schedule is unchanged.",
         "data": {
           "adaptation_targets": "Radiators to calibrate",
           "pause_vt": "Protected start with a whole-room VT pause",
           "run_time": "Valve test time",
           "retry": "Retry the next day if unsuccessful",
-          "attempts": "Total attempts per valve",
-          "notify": "Report problems in Home Assistant"
+          "attempts": "Total attempts per valve"
         },
         "data_description": {
           "adaptation_targets": "Select physical Ally valves in this room. Leave empty for all. Successfully calibrated valves are skipped.",
           "pause_vt": "Stops VT target changes from interrupting calibration. VT window and frost protection commands pause for the entire room. Supervise the test. No start without a confirmed pause. Release is attempted on completion or after 185 minutes.",
-          "run_time": "For example, choose 09:00 if overnight setback ends at 08:00. The radiator may heat up during calibration.",
+          "run_time": "Choose a time when hot water will be available for 2 to 3 hours. If the time has passed, the first attempt is tomorrow.",
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
-          "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",
-          "notify": "Reports missing test data, failed starts or no confirmation after 3 hours and 5 minutes."
+          "attempts": "The first attempt counts. Choosing 3 allows up to two retries. With retries off there is one attempt. A missed appointment or unreachable valve also counts as an attempt."
         }
       },
       "review": {
@@ -94,44 +92,33 @@
           "heating_system_mode": "The Ally adjusts to the heating system. For a dedicated boiler you can choose boiler heating. If unsure, let the valve decide."
         }
       },
-      "adaptation": {
-        "title": "Schedule valve calibration",
-        "description": "Calibration teaches the Ally how the radiator responds when the valve opens. It is useful for a new valve or a lost calibration. Successfully calibrated valves need no repeat test.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.\n\n**At a set time via Home Assistant** checks the selected valves independently of the two settings below. Your heating schedule stays unchanged.\n\n**Only when started manually** means you start calibration via Configure room → Calibrate now (pause VT). To prevent automatic overnight starts, the integration must be able to switch overnight calibration off.\n\n{night_check}",
-        "data": {
-          "learning": "When should new valves be calibrated?"
-        }
-      },
       "schedule": {
         "title": "Valve adaptation schedule",
-        "description": "At your chosen time Home Assistant checks which selected valves need calibration. Overnight calibration is disabled for those valves. Your VT heating schedule is unchanged.\n\nAllow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.",
+        "description": "**You do not need to clear the time.** Home Assistant starts at the next occurrence of the chosen time and skips calibrated valves. A notification after each round reports the result per radiator.\n\nWith retries enabled, only unconfirmed valves are checked again the next day. Scheduling ends automatically after success or the last attempt. Previous overnight calibration settings resume. Your heating schedule is unchanged.",
         "data": {
           "adaptation_targets": "Radiators to calibrate",
           "pause_vt": "Protected start with a whole-room VT pause",
           "run_time": "Valve test time",
           "retry": "Retry the next day if unsuccessful",
-          "attempts": "Total attempts per valve",
-          "notify": "Report problems in Home Assistant"
+          "attempts": "Total attempts per valve"
         },
         "data_description": {
           "adaptation_targets": "Select physical Ally valves in this room. Leave empty for all. Successfully calibrated valves are skipped.",
           "pause_vt": "Stops VT target changes from interrupting calibration. VT window and frost protection commands pause for the entire room. Supervise the test. No start without a confirmed pause. Release is attempted on completion or after 185 minutes.",
-          "run_time": "For example, choose 09:00 if overnight setback ends at 08:00. The radiator may heat up during calibration.",
+          "run_time": "Choose a time when hot water will be available for 2 to 3 hours. If the time has passed, the first attempt is tomorrow.",
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
-          "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",
-          "notify": "Reports missing test data, failed starts or no confirmation after 3 hours and 5 minutes."
+          "attempts": "The first attempt counts. Choosing 3 allows up to two retries. With retries off there is one attempt. A missed appointment or unreachable valve also counts as an attempt."
         }
       },
       "navigation": {
         "title": "Configure room",
         "menu_options": {
           "profile": "Heating and room temperature",
-          "adaptation": "Schedule valve calibration",
-          "start_now": "Calibrate now (pause VT)"
+          "calibration": "Calibrate valves"
         },
         "menu_option_descriptions": {
           "profile": "Choose who regulates the temperature and which sensor the valves use.",
-          "start_now": "Run once. VT pauses throughout the room, including VT frost protection.",
-          "adaptation": "Schedule calibration at your preferred time (about 2 to 3 hours) or use automatic overnight calibration."
+          "calibration": "Start now, schedule calibration or choose overnight settings."
         },
         "description": "**Versatile Thermostat (VT) sets the target temperature.** Keep schedules, presence and window settings in VT. This integration connects VT to the Danfoss Ally valves in this room via Zigbee2MQTT.\n\n{summary}\n\nCalibration teaches the Ally how the radiator responds when the valve opens. It is useful for a new valve or a lost calibration. Successfully calibrated valves need no repeat test."
       },
@@ -140,6 +127,13 @@
         "description": "Allow about 2 to 3 hours with hot water circulating. If your heating is reduced overnight, choose a daytime start after the heating has warmed up.\n\nConfirm to start a single test for the selected Ally valves. Already calibrated valves are skipped. The schedule is unchanged.\n\n**VT pauses throughout this room, including window and frost protection commands.** Supervise the test, ensure heating water is available and avoid other MQTT writes. Release is attempted on completion or after 185 minutes. Check notifications for results.",
         "data": {
           "targets": "Select radiators"
+        }
+      },
+      "calibration": {
+        "title": "Calibrate valves",
+        "description": "**Already calibrated valves are skipped.** Allow 2 to 3 hours with heating water available for new valves or lost calibration.\n\n**Calibrate now** starts after valve selection. VT pauses throughout the room.\n\n**Schedule calibration** works well with overnight setback. Scheduling stops automatically after success or the last attempt. You do not need to clear the time.\n\n**Only when started manually** disables overnight calibration. To start later, choose Calibrate now (pause VT) here. Selecting overnight or manual mode replaces any existing schedule.\n\n{night_check}",
+        "data": {
+          "learning": "How would you like to calibrate the valves?"
         }
       }
     },
@@ -178,7 +172,7 @@
     "learning": {
       "options": {
         "night": "Automatically overnight by the Ally",
-        "schedule": "At a set time via Home Assistant",
+        "schedule": "Schedule calibration",
         "manual": "Only when started manually"
       }
     }

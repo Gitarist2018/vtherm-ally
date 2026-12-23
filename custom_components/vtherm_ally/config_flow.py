@@ -1,6 +1,9 @@
 """One configuration entry per Versatile Thermostat."""
 
+from datetime import datetime
+
 import voluptuous as vol
+from homeassistant.util import dt
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import section
@@ -8,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from . import valves
+from .adaptation import JOB, clear_schedule, next_start, attempt_limit
 from .immediate import choices, start_now
 from .logic import DEFAULTS, DOMAIN, MODES, controller, load_mode
 
@@ -23,16 +27,32 @@ def new_room():
     }
 
 
-def learning_fields(options):
+def learning_fields(options, de, existing=False):
     default = "night" if options.get("adaptation_run_settings", True) else "manual"
+    labels = {
+        "night": ("Automatisch nachts durch den Ally", "Automatically overnight by the Ally"),
+        "schedule": ("Zur Wunschzeit einlernen", "Schedule calibration"),
+        "manual": ("Nur bei manuellem Start", "Only when started manually"),
+    }
+    if existing:
+        labels["now"] = ("Jetzt einlernen (mit VT-Pause)", "Calibrate now (pause VT)")
+        if options.get("scheduled"):
+            labels["cancel"] = ("Geplanten Start löschen", "Cancel scheduled start")
     return {
         vol.Required("learning", default="schedule" if options.get("scheduled") else default):
             selector.SelectSelector(selector.SelectSelectorConfig(
-                options=["night", "schedule", "manual"],
-                translation_key="learning",
+                options=[{"value": key, "label": names[0 if de else 1]}
+                         for key, names in labels.items()],
                 mode=selector.SelectSelectorMode.LIST,
             ))
     }
+
+
+def plan_schedule(options, values):
+    """Use the next occurrence in HA local time, never an unattended catch-up."""
+    start = next_start(dt.now(), values["run_time"])
+    return {**clear_schedule(options), **values, "scheduled": True,
+            "run_time": start.strftime("%H:%M:00"), "run_at": start.timestamp()}
 
 
 def set_learning(options, method):
@@ -88,21 +108,33 @@ def control_status(state, cfg, de, info=None):
 
 
 def learning_summary(cfg, mode, de):
+    if cfg.get(JOB):
+        return ("Einlernen läuft. Du erhältst das Ergebnis in den Home-Assistant-Benachrichtigungen."
+                if de else "Calibration is in progress. Results will appear in Home Assistant notifications.")
     if cfg.get("scheduled"):
         time = cfg.get("run_time", "09:00")[:5]
-        text = (f"Home Assistant prüft um {time} Uhr, welche ausgewählten Ventile noch eingelernt werden müssen."
-                if de else f"At {time}, Home Assistant checks which selected valves still need calibration.")
+        limit = attempt_limit(cfg)
+        date = datetime.fromtimestamp(cfg["run_at"], dt.now().tzinfo) if cfg.get("run_at") else None
+        when = date.strftime("%d.%m.%Y um %H:%M" if de else "%Y-%m-%d at %H:%M") if date else time
+        text = (f"Nächster Start: {when} Uhr. " if de else f"Next start: {when}. ")
+        if limit > 1:
+            text += (f"Falls nötig, erfolgt am Folgetag zur selben Uhrzeit ein neuer Versuch (maximal {limit} je Ventil). "
+                     if de else f"If needed, retry the next day at the same time (up to {limit} attempts per valve). ")
+        else:
+            text += ("Es gibt keine Wiederholung. " if de else "There are no retries. ")
+        text += ("Die Planung endet automatisch. Du musst die Uhrzeit nicht löschen."
+                 if de else "Scheduling ends automatically. No need to clear the time.")
         if cfg.get("pause_vt"):
             text += (" Während des Tests pausiert VT im ganzen Raum, auch der Frostschutz durch VT."
                      if de else " During calibration, VT pauses for the whole room, including VT frost protection.")
         return text
     night = cfg.get("adaptation_run_settings", True)
     if night:
-        text = ("Ausgewählt ist „Automatisch nachts durch den Ally“. Ist das Heizwasser nachts kalt, kannst du unter „Raum konfigurieren“ → „Zeitgesteuertes Einlernen“ eine Uhrzeit am Tag wählen."
-                if de else "Selected: Automatically overnight by the Ally. If the heating is cold at night, choose a daytime start under Configure room → Schedule valve calibration.")
+        text = ("Ausgewählt ist „Automatisch nachts durch den Ally“. Ist das Heizwasser nachts kalt, kannst du unter „Raum konfigurieren“ → „Ventile einlernen“ → „Zur Wunschzeit einlernen“ eine Uhrzeit am Tag wählen."
+                if de else "Selected: Automatically overnight by the Ally. If the heating is cold at night, choose a daytime start under Configure room → Calibrate valves → Schedule calibration.")
     else:
-        text = ("Nur manuell. Starte das Einlernen bei Bedarf über „Raum konfigurieren“ → „Jetzt einlernen (mit VT-Pause)“."
-                if de else "Manual only. To start, select Configure room → Calibrate now (pause VT).")
+        text = ("Nur manuell. Starte das Einlernen bei Bedarf über „Raum konfigurieren“ → „Ventile einlernen“ → „Jetzt einlernen (mit VT-Pause)“."
+                if de else "Manual only. To start, select Configure room → Calibrate valves → Calibrate now (pause VT).")
     return text + "\n\n" + night_check(cfg, mode, de)
 
 
@@ -161,11 +193,16 @@ def night_dialog(flow, de):
     entry = flow.config_entry
     factory = getattr(flow.hass, "data", {}).get(DOMAIN)
     manager = factory.managers.get(entry.data["room"]) if factory else None
-    if not manager or manager.guard.active:
+    if not manager or manager.guard.active or entry.data.get(JOB):
         return room_summary(flow, de)
     cfg = {**entry.data, **entry.options}
     mode, reason = control_status(flow.hass.states.get(manager.vt.entity_id), cfg, de, manager.info)
     check = night_check(cfg, mode, de)
+    if cfg.get("scheduled"):
+        plan = learning_summary(cfg, mode, de)
+        cancel = ("„Geplanten Start löschen“ brauchst du nur, wenn du den nächsten Start verhindern möchtest."
+                  if de else "Use Cancel scheduled start only if you want to prevent the next run.")
+        check = f"{plan} {cancel}\n\n{check}"
     return check if mode else f"{reason}\n\n{check}"
 
 
@@ -258,7 +295,6 @@ def schedule(options, choices=None):
             vol.Required("attempts", default=int(options.get("attempts", 3))): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=7)
             ),
-            vol.Required("notify", default=options.get("notify", True)): bool,
         }
     )
 
@@ -266,25 +302,37 @@ def schedule(options, choices=None):
 class AdaptationSteps:
     """Stage options until the last screen to avoid partial changes."""
 
-    async def async_step_adaptation(self, user_input=None):
+    async def async_step_calibration(self, user_input=None):
         if user_input is not None:
-            set_learning(self.pending, user_input["learning"])
+            if self.config_entry.data.get(JOB):
+                return self.async_abort(reason="busy")
+            method = user_input["learning"]
+            if method == "now":
+                return await self.async_step_start_now()
+            if method != "schedule":
+                self.pending = clear_schedule(self.config_entry.options)
+            if method == "cancel":
+                return self.finish({})
+            set_learning(self.pending, method)
             if self.pending["scheduled"]:
                 return await self.async_step_schedule()
             return self.finish({})
         return self.async_show_form(
-            step_id="adaptation",
+            step_id="calibration",
             description_placeholders={"night_check": night_dialog(self, german(self))},
-            data_schema=vol.Schema(learning_fields(self.pending)),
+            data_schema=vol.Schema(learning_fields(self.pending, german(self), existing=True)),
             last_step=False,
         )
 
     async def async_step_schedule(self, user_input=None):
         if user_input is not None:
             if getattr(self, "creating", False):
-                self.pending.update(user_input)
+                self.pending = plan_schedule(self.pending, user_input)
                 return await self.async_step_review()
-            return self.finish(user_input)
+            if self.config_entry.data.get(JOB):
+                return self.async_abort(reason="busy")
+            self.pending = plan_schedule(self.config_entry.options, user_input)
+            return self.finish({})
         available = getattr(self, "room_climates", None)
         if available is None and hasattr(self, "config_entry"):
             factory = self.hass.data.get(DOMAIN)
@@ -342,7 +390,7 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema({vol.Required("thermostat"): pick, **learning_fields({})}),
+            data_schema=vol.Schema({vol.Required("thermostat"): pick, **learning_fields({}, german(self))}),
             errors=errors,
         )
 
@@ -356,11 +404,7 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
             names.append(state.name if state else entity)
         de = german(self)
         if self.pending["scheduled"]:
-            time = self.pending["run_time"][:5]
-            learning = f"Zur Wunschzeit um {time} Uhr" if de else f"Scheduled for {time}"
-            if self.pending.get("pause_vt"):
-                learning += (" · VT pausiert im ganzen Raum, einschließlich Frostschutz."
-                             if de else " · VT pauses for the whole room, including frost protection.")
+            learning = learning_summary(self.pending, self.mode, de)
         elif self.pending["adaptation_run_settings"]:
             learning = "Nachts durch den Ally" if de else "Overnight by the Ally"
         else:
@@ -426,11 +470,9 @@ class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
                 "profile": "Heizbetrieb und Raumtemperatur"
                 if de
                 else "Heating and room temperature",
-                "start_now": "Jetzt einlernen (mit VT-Pause)"
-                if de else "Calibrate now (pause VT)",
-                "adaptation": "Zeitgesteuertes Einlernen"
+                "calibration": "Ventile einlernen"
                 if de
-                else "Schedule valve calibration",
+                else "Calibrate valves",
             },
         )
 
@@ -441,10 +483,12 @@ class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
         if not available:
             return self.async_abort(reason="not_ready")
         if user_input is not None:
+            if self.config_entry.data.get(JOB):
+                return self.async_abort(reason="busy")
             result = await start_now(manager, user_input.get("targets", []))
             if result:
                 return self.async_abort(reason=result)
-            return self.finish({})
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
         return self.async_show_form(
             step_id="start_now",
             data_schema=vol.Schema({
@@ -460,7 +504,7 @@ class AllyOptions(AdaptationSteps, config_entries.OptionsFlow):
 
     async def async_step_profile(self, user_input=None):
         if user_input is not None:
-            return self.finish(user_input)
+            return self.async_create_entry(title="", data={**self.config_entry.options, **user_input})
         return self.async_show_form(
             step_id="profile", data_schema=profile(self.pending), last_step=True
         )
