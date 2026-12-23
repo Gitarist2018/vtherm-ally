@@ -55,12 +55,16 @@
         "title": "Zeitplan für das Einlernen der Ventile",
         "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten.",
         "data": {
+          "adaptation_targets": "Heizkörper zum Einlernen",
+          "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
           "run_time": "Uhrzeit für den Ventiltest",
           "retry": "Bei ausbleibendem Erfolg am nächsten Tag erneut versuchen",
           "attempts": "Versuche insgesamt pro Ventil",
           "notify": "Bei Problemen in Home Assistant benachrichtigen"
         },
         "data_description": {
+          "adaptation_targets": "Die physischen Ally dieses Raums auswählen. Leer lassen für alle. Ventile mit erfolgreicher Adaption werden übersprungen.",
+          "pause_vt": "Nur für geplante Starts. Ohne bestätigte Sperre kein Start. Bis zum Ende pausieren VT und diese Integration für den ganzen Raum, auch Fenster- und Frostschutzbefehle von VT. Nach 3 h 5 min wird die Freigabe versucht. Direkte Zigbee- und MQTT-Befehle bleiben möglich. Nicht mit anderen VT-Sperrdiensten kombinieren. Danach gilt der dann aktive VT-Sollwert. Ein manuell deaktivierter Heizzeitplan bleibt aus.",
           "run_time": "Ortszeit von Home Assistant. Plane bis zu drei Stunden mit warmem Heizwasser und gleichbleibender Solltemperatur ein. Dabei kann der Heizkörper kurz warm werden.",
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
           "attempts": "Gilt nur bei aktivierter Wiederholung. 3 bedeutet ein erster Test und höchstens zwei weitere an den Folgetagen. Ein Neustart setzt den Zähler nicht zurück.",
@@ -123,12 +127,16 @@
         "title": "Zeitplan für das Einlernen der Ventile",
         "description": "Zur gewählten Uhrzeit prüft Home Assistant jedes Ventil einzeln. Nur bei fehlender oder verlorener Ventilkennlinie startet ein Test. Dein Heizzeitplan bleibt unverändert. Nach erfolgreichem Einlernen kannst du die Zeitplanung ausschalten.",
         "data": {
+          "adaptation_targets": "Heizkörper zum Einlernen",
+          "pause_vt": "Geschützter Start mit VT-Pause im ganzen Raum",
           "run_time": "Uhrzeit für den Ventiltest",
           "retry": "Bei ausbleibendem Erfolg am nächsten Tag erneut versuchen",
           "attempts": "Versuche insgesamt pro Ventil",
           "notify": "Bei Problemen in Home Assistant benachrichtigen"
         },
         "data_description": {
+          "adaptation_targets": "Die physischen Ally dieses Raums auswählen. Leer lassen für alle. Ventile mit erfolgreicher Adaption werden übersprungen.",
+          "pause_vt": "Nur für geplante Starts. Ohne bestätigte Sperre kein Start. Bis zum Ende pausieren VT und diese Integration für den ganzen Raum, auch Fenster- und Frostschutzbefehle von VT. Nach 3 h 5 min wird die Freigabe versucht. Direkte Zigbee- und MQTT-Befehle bleiben möglich. Nicht mit anderen VT-Sperrdiensten kombinieren. Danach gilt der dann aktive VT-Sollwert. Ein manuell deaktivierter Heizzeitplan bleibt aus.",
           "run_time": "Ortszeit von Home Assistant. Plane bis zu drei Stunden mit warmem Heizwasser und gleichbleibender Solltemperatur ein. Dabei kann der Heizkörper kurz warm werden.",
           "retry": "Nur betroffene Ventile werden zur gleichen Uhrzeit erneut geprüft. Ohne Haken bleibt es bei einem Versuch pro Ventil.",
           "attempts": "Gilt nur bei aktivierter Wiederholung. 3 bedeutet ein erster Test und höchstens zwei weitere an den Folgetagen. Ein Neustart setzt den Zähler nicht zurück.",

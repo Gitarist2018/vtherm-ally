@@ -6,6 +6,8 @@ NIGHT = "adaptation_run_settings"
 STATUS = "adaptation_run_status"
 CONTROL = "adaptation_run_control"
 START = "initiate_adaptation"
+RUNNING = {"in_progress", "lost_in_progress"}
+FINISHED = {"none", "found", "lost"}
 WAIT = 3 * 3600 + 300
 
 
@@ -65,7 +67,13 @@ async def process(manager, entry, device, ids, now):
             )
 
     night = read(NIGHT)
-    if not opts.get("scheduled"):
+    status = read(STATUS)
+    current = status.state if status else None
+    selected = opts.get("adaptation_targets") or []
+    included = not selected or any(entity in ids for entity in selected)
+    if not opts.get("scheduled") or not included:
+        if current in RUNNING:
+            return
         if not rec:
             return
         if "restore" in rec:
@@ -79,9 +87,7 @@ async def process(manager, entry, device, ids, now):
         save()
         return
 
-    status = read(STATUS)
     control = read(CONTROL)
-    current = status.state if status else None
     action = decision(rec, current, now, opts)
     german = hass.config.language.startswith("de")
     if action == "clear":
@@ -96,6 +102,9 @@ async def process(manager, entry, device, ids, now):
             if german
             else f"Attempt {rec['count']} unconfirmed after 3 h 5 min. Status {current}. Check valve and heating water."
         )
+        return
+
+    if current in RUNNING:
         return
 
     due = now.strftime("%H:%M") == opts.get("run_time", "09:00")[:5]
@@ -123,6 +132,14 @@ async def process(manager, entry, device, ids, now):
     ):
         return
     if action != "start":
+        return
+    if manager.paused(ids):
+        return
+    if opts.get("pause_vt") and not await manager.guard.acquire(status.entity_id, now):
+        await notice(
+            "Kein Start. Die VT-Raumsperre konnte nicht bestätigt werden."
+            if german else "Skipped start. Could not confirm the VT room pause."
+        )
         return
     # Reserve the date before awaiting MQTT so duplicate callbacks cannot start twice.
     rec.update(

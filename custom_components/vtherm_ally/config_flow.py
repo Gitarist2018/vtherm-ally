@@ -52,9 +52,16 @@ def profile(options):
     return vol.Schema(fields)
 
 
-def schedule(options):
+def schedule(options, choices=None):
     return vol.Schema(
         {
+            vol.Required("pause_vt", default=options.get("pause_vt", False)): bool,
+            vol.Optional(
+                "adaptation_targets", default=options.get("adaptation_targets", [])
+            ): selector.EntitySelector(selector.EntitySelectorConfig(
+                domain="climate", integration="mqtt", multiple=True,
+                **({"include_entities": list(choices)} if choices else {}),
+            )),
             vol.Required(
                 "run_time", default=options.get("run_time", "09:00:00")
             ): selector.TimeSelector(),
@@ -91,8 +98,14 @@ class AdaptationSteps:
     async def async_step_schedule(self, user_input=None):
         if user_input is not None:
             return self.finish(user_input)
+        choices = getattr(self, "room_climates", None)
+        if choices is None and hasattr(self, "config_entry"):
+            factory = self.hass.data.get(DOMAIN)
+            manager = factory.managers.get(self.config_entry.data["room"]) if factory else None
+            if manager:
+                choices = manager.info.get("underlying_entity_ids")
         return self.async_show_form(
-            step_id="schedule", data_schema=schedule(self.pending), last_step=True
+            step_id="schedule", data_schema=schedule(self.pending, choices), last_step=True
         )
 
     async def async_step_night(self, user_input=None):
@@ -132,6 +145,7 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
             ):
                 errors["base"] = "no_ally"
             else:
+                self.room_climates = list(ids)
                 self.room = reg.config_entry_id
                 self.title = state.name
                 await self.async_set_unique_id(self.room)

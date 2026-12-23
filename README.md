@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.8 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.9 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -60,6 +60,18 @@ Run `python3.13 -m unittest discover -s tests -v` from the repository root. Test
 
 ## Zeitgesteuerte Ventiladaption ab 0.1.3
 
+### Einzelne Heizkörper und geschützter Start
+
+Im Einlernzeitplan unter **Heizkörper zum Einlernen** die physischen MQTT-Thermostate auswählen. Leer bedeutet alle passenden Ally des Raums. Der Zeitplan bleibt gemeinsam. Bei manuellem Start direkt am Gerät oder in Zigbee2MQTT pausiert nur diese Integration für den betroffenen Ally, sobald der aktivierte Statussensor `in_progress` oder `lost_in_progress` meldet. Bei unbekanntem Status wartet sie auf einen eindeutigen Wert. Nach dem Ende wird die Temperatur bei gültiger Messung erneut gesendet.
+
+**Geschützter Start mit VT-Pause im ganzen Raum** ist optional und standardmäßig aus. Nur für geplante Starts mit kompatibler VT-Inhibition-API. Die Integration wartet auf die Bestätigung der VT-Befehlssperre, bevor sie den Start sendet. Ohne Bestätigung entfällt der Start. Die Ventile erhalten keinen zusätzlichen Ausschaltbefehl. Während der Pause entfallen auch die Raumtemperatur, Lastverteilung und Profilpflege der Integration im ganzen Raum. Der Ally kann nach 35 Minuten auf seinen internen Fühler zurückfallen. Der zweite Heizkörper kann mit seinem letzten Sollwert weiterheizen.
+
+**Während der Pause erreichen auch Fenster- und Frostschutzbefehle von VT die Heizkörper nicht.** Nur beaufsichtigt einsetzen. Keine anderen Inhibition-Plugins für denselben VT verwenden. Die Sperre kann direkte MQTT-, Geräte- oder Zigbee2MQTT-Befehle und bereits laufende Übertragungen nicht verhindern. Andere Schreiber zuerst deaktivieren.
+
+Nach der Freigabe übernimmt VT die aktuell angeforderte Einstellung. Ein manuell deaktivierter Zeitplan bleibt aus. Ein fest eingestelltes Eco-Profil bleibt aktiv, bis es geändert wird.
+
+Der Status wird minütlich geprüft. Bei ausbleibender Startmeldung wartet die Integration zwei Minuten. Nach Abschluss aller gestarteten Tests, spätestens nach 3 h 5 min oder beim Entladen der Integration, versucht sie die eigene Raumsperre freizugeben. Die Einzelpause gilt während eines gemeldeten Laufs weiter. Bei HA-Ausfall ist die Freigabe erst nach Wiederanlauf möglich. Nach einem Neustart wird der gespeicherte VT-Zeitstempel geprüft. Wenn sich die Sperre geändert hat, bleibt sie unangetastet. Bei Problemen VT-Status und Protokoll prüfen.
+
 **Im normalen Heizbetrieb ausgeschaltet lassen.** Die Zeitplanung ist vor allem für die Ersteinrichtung bei Nachtabsenkung gedacht. Nach erfolgreichem Einlernen aller Ventile kann sie wieder ausgeschaltet werden. Die herstellereigene Nachtadaption ist eine separate Funktion.
 
 Unter **Einstellungen → Geräte & Dienste → Danfoss Ally für Versatile Thermostat → Konfigurieren → Ventile einlernen (Ersteinrichtung)** die Option **Einlernen zur Wunschzeit planen** einschalten. Erst danach erscheinen Uhrzeit und Wiederholungen. Für die Regelung gibt es den separaten Menüpunkt **Heizbetrieb und Raumtemperatur**. Die Zeitsteuerung gilt je Raum. Sie ist standardmäßig aus. Der lokale Zeitplan arbeitet unabhängig von der Profilpflege und der Auswahl des Temperaturreglers. Bei erkannten, verfügbaren Ventilen schaltet er die Danfoss-Nachtadaption aus.
@@ -79,3 +91,7 @@ The original Versatile Thermostat icons are used unchanged. © 2022 Jean-Marc Co
 ### Room load balancing
 
 With VT self-regulation off, enable profile maintenance and choose **Automatic with this integration** for rooms with two or more Ally valves. Disable other load writers first. Previous enabled profiles keep **External service**. The default is off. Enable MQTT load_estimate, load_room_mean and load_balancing_enable entities. Every 15 minutes the integration sends the rounded room mean, excluding values below −500 or reported to HA over 90 minutes ago. Cached MQTT reports can mask older readings. One valid estimate suffices with two reachable recipients. Without valid estimates or two recipients, the next five-minute check turns sharing off. Select Off before disabling profile maintenance.
+
+### Per-valve commissioning
+
+Select physical MQTT valves in the schedule or leave empty for all. The add-on skips writes to a running valve, including manually started runs, when the adaptation status sensor is enabled. Optional protected scheduled starts require confirmed VT inhibition and pause all room writes from VT and this add-on. VT window and frost commands are blocked too. Use supervised, without other inhibition plugins. Other MQTT or Zigbee writers and queued commands are outside this gate. External readings may expire after 35 minutes. Status is checked every minute. Release is attempted after all tests finish, after two minutes without start confirmation, after 185 minutes at the latest, or on unload. HA must be running. After restart the stored transition timestamp must match.

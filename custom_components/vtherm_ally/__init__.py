@@ -18,7 +18,8 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt
 from vtherm_api import VThermAPI
 
-from .adaptation import NIGHT, process
+from .adaptation import FINISHED, NIGHT, RUNNING, START, STATUS, process
+from .guard import RoomGuard
 from .logic import (
     DOMAIN,
     EXTERNAL,
@@ -95,6 +96,8 @@ class Manager:
         self.sent = {}
         self.load_sent = {}
         self.timers = {}
+        self.guard = RoomGuard(self)
+        self.quiet = set()
         self.pending_profile = False
         self.pending_temp = False
 
@@ -118,6 +121,12 @@ class Manager:
         if old:
             old.stop_listening()
         self.factory.managers[self.key] = self
+        targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
+        statuses = [e for ids in targets.values() if (e := resolve(ids, STATUS))]
+        if statuses:
+            self.add_listener(async_track_state_change_event(
+                self.hass, statuses, self.adaptation_event
+            ))
         self.add_listener(async_track_time_change(self.hass, self.adapt_tick, second=0))
         self.add_listener(async_call_later(self.hass, 1, self.adapt_tick))
         self.add_listener(async_call_later(self.hass, 0, self.tick))
@@ -138,11 +147,12 @@ class Manager:
         ):
             return
         entry = self.factory.rooms[self.key]
-        if not entry.options.get("scheduled") and not entry.data.get("adaptations"):
+        if not self.guard.active and not entry.options.get("scheduled") and not entry.data.get("adaptations"):
             return
         self.adapt_task = asyncio.current_task()
         try:
             now = dt.now()
+            await self.guard.check(now)
             targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
             registry = er.async_get(self.hass)
             for sensor, ids in targets.items():
@@ -173,12 +183,61 @@ class Manager:
             self.warned.add(key)
             _LOG.warning("%s: check %s", self.vt.entity_id, key)
 
+    def paused(self, ids):
+        """Gate this device only, including the delay before Zigbee acknowledges start."""
+        entity = resolve(ids, STATUS)
+        if not entity:
+            return False  # Older installs may have disabled status reporting.
+        status = self.hass.states.get(entity)
+        if not status or status.state not in FINISHED:
+            return True
+        if status.state == "found":
+            return False
+        item = er.async_get(self.hass).async_get(entity)
+        entry = self.factory.rooms.get(self.key)
+        if not item or not entry:
+            return True
+        rec = entry.data.get("adaptations", {}).get(item.device_id, {})
+        return bool(rec.get("pending") and 0 <= dt.now().timestamp() - rec["started"] < 120)
+
+    async def adaptation_event(self, event):
+        state = event.data.get("new_state")
+        if state and state.state in RUNNING:
+            self.quiet.add(state.entity_id)
+        await self.run(True)
+
     async def send(self, domain, service, data):
+        if domain in ("select", "switch", "number"):
+            async with self.guard.io:
+                if self.guard.active and not (
+                    domain == "select" and data.get("option") == START
+                    and self.guard.confirmed()
+                ):
+                    return False
+                return await self.dispatch(domain, service, data)
+        return await self.dispatch(domain, service, data)
+
+    async def dispatch(self, domain, service, data):
+        # Recheck at dispatch: a run can start during the profile pacing delays.
+        if domain in ("select", "switch", "number"):
+            registry = er.async_get(self.hass)
+            item = registry.async_get(data["entity_id"])
+            if not item or not item.device_id:
+                return False
+            ids = [e.entity_id for e in er.async_entries_for_device(registry, item.device_id)
+                   if e.platform == "mqtt" and not e.disabled_by]
+            if domain == "select" and data.get("option") == START:
+                entity = resolve(ids, STATUS)
+                status = self.hass.states.get(entity) if entity else None
+                if not status or status.state not in ("none", "lost"):
+                    return False
+            elif self.paused(ids):
+                return False
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True)
             return True
         except (HomeAssistantError, ValueError, TimeoutError):
-            _LOG.exception("Ally write failed for %s", data["entity_id"])
+            _LOG.exception("Ally write failed for %s", data.get("entity_id", domain))
             return False
 
     def forget(self, sensor):
@@ -278,6 +337,8 @@ class Manager:
 
     async def update(self, profile=True):
         entry = self.factory.rooms[self.key]
+        if self.guard.active:
+            return
         cfg = {**entry.data, **entry.options}
         state = self.hass.states.get(self.vt.entity_id)
         if not state or state.state in ("unknown", "unavailable"):
@@ -295,6 +356,19 @@ class Manager:
             self.warn_once("VT regulation mode, valve control or sync conflict")
             return
         targets = valves(self.hass, self.info.get("underlying_entity_ids") or [])
+        for sensor, ids in list(targets.items()):
+            status = resolve(ids, STATUS)
+            if self.paused(ids):
+                self.quiet.add(status)
+                self.forget(sensor)
+                self.load_sent.pop(resolve(ids, "load_balancing_enable"), None)
+                del targets[sensor]
+            elif status in self.quiet:
+                self.quiet.discard(status)
+                self.forget(sensor)
+                profile = True
+        if not targets and self.quiet:
+            return
         if profile or (mode == "vt" and self.load_sent):
             await self.balance(targets, cfg, mode)
         value = -8000
@@ -403,10 +477,11 @@ async def async_setup_entry(hass, entry):
 async def async_unload_entry(hass, entry):
     factory = hass.data[DOMAIN]
     key = entry.data["room"]
-    factory.rooms.pop(key, None)
     manager = factory.managers.get(key)
     if manager:
         manager.stop_listening()
+        await manager.guard.check(dt.now(), force=True)
+    factory.rooms.pop(key, None)
     if not factory.rooms:
         api = VThermAPI.get_vtherm_api(hass)
         if api is not None and api.get_feature_manager(DOMAIN) is factory:

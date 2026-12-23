@@ -55,12 +55,16 @@
         "title": "Valve adaptation schedule",
         "description": "At the selected time Home Assistant checks each valve. A test starts only for missing or lost valve characteristics. Your heating schedule stays unchanged. Turn scheduling off after successful adaptation.",
         "data": {
+          "adaptation_targets": "Radiators to calibrate",
+          "pause_vt": "Protected start with a whole-room VT pause",
           "run_time": "Valve test time",
           "retry": "Retry the next day if unsuccessful",
           "attempts": "Total attempts per valve",
           "notify": "Report problems in Home Assistant"
         },
         "data_description": {
+          "adaptation_targets": "Select physical Ally valves in this room. Leave empty for all. Successfully calibrated valves are skipped.",
+          "pause_vt": "Scheduled starts only. Requires confirmed inhibition. Suspends VT and integration commands for the entire room, including VT window and frost protection commands. Release is attempted after 3 h 5 min at the latest. Direct Zigbee and MQTT writes remain possible. Do not combine with other inhibition plugins. VT resumes with its current target. Manually disabled schedules stay off.",
           "run_time": "Home Assistant local time. Allow up to three hours with hot water available and a steady setpoint. The radiator may briefly warm up.",
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
           "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",
@@ -123,12 +127,16 @@
         "title": "Valve adaptation schedule",
         "description": "At the selected time Home Assistant checks each valve. A test starts only for missing or lost valve characteristics. Your heating schedule stays unchanged. Turn scheduling off after successful adaptation.",
         "data": {
+          "adaptation_targets": "Radiators to calibrate",
+          "pause_vt": "Protected start with a whole-room VT pause",
           "run_time": "Valve test time",
           "retry": "Retry the next day if unsuccessful",
           "attempts": "Total attempts per valve",
           "notify": "Report problems in Home Assistant"
         },
         "data_description": {
+          "adaptation_targets": "Select physical Ally valves in this room. Leave empty for all. Successfully calibrated valves are skipped.",
+          "pause_vt": "Scheduled starts only. Requires confirmed inhibition. Suspends VT and integration commands for the entire room, including VT window and frost protection commands. Release is attempted after 3 h 5 min at the latest. Direct Zigbee and MQTT writes remain possible. Do not combine with other inhibition plugins. VT resumes with its current target. Manually disabled schedules stay off.",
           "run_time": "Home Assistant local time. Allow up to three hours with hot water available and a steady setpoint. The radiator may briefly warm up.",
           "retry": "Only affected valves are checked again at the same time. Leave off for a single attempt per valve.",
           "attempts": "Only applies with retries enabled. 3 means one initial test and up to two further attempts on subsequent days. Counts survive restarts.",

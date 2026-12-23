@@ -30,6 +30,124 @@ with patch.dict(sys.modules, modules):
 
 
 class RoomTest(unittest.IsolatedAsyncioTestCase):
+    async def test_wait_for_both_and_keep_foreign_stamp(self):
+        entry, snap, api = self.protected()
+        entry.options["adaptation_targets"] = []
+        await self.at(22, 8, 59)
+        for name in "ab":
+            self.states[f"switch.{name}_adaptation_run_settings"].state = "off"
+        self.assertEqual(len([c for c in await self.at(22) if c[0] == "select"]), 2)
+        self.states["sensor.a_adaptation_run_status"].state = "found"
+        self.states["sensor.b_adaptation_run_status"].state = "in_progress"
+        await self.at(22, 10)
+        api.unset_inhibition.assert_not_awaited()
+        self.states["sensor.b_adaptation_run_status"].state = "none"
+        snap["inhibition"]["last_transition_at"] = "elsewhere"
+        await self.at(22, 11)
+        api.unset_inhibition.assert_not_awaited()
+        self.assertFalse(self.manager.guard.active)
+
+    def protected(self):
+        entry = self.schedule()
+        entry.options.update(pause_vt=True, adaptation_targets=["climate.a_climate"])
+        snap = self.states["climate.room"].attributes["specific_states"]
+        def close(vt, stop):
+            snap["inhibition"] = dict(inhibited=True, command_gate="CLOSED",
+                                      last_transition_at="first")
+        api = N(is_inhibition_started=lambda vt: True,
+                set_inhibition=AsyncMock(side_effect=close),
+                unset_inhibition=AsyncMock(side_effect=lambda vt: snap.pop("inhibition")))
+        app.VThermAPI.get_vtherm_api.return_value = api
+        return entry, snap, api
+
+    async def test_room_pause_and_restore(self):
+        entry, snap, api = self.protected()
+        calls = await self.at(22)
+        api.set_inhibition.assert_awaited_once_with("climate.room", False)
+        self.assertEqual(calls[-1][2]["option"], "initiate_adaptation")
+        status = self.states["sensor.a_adaptation_run_status"]
+        status.state = "in_progress"
+        self.assertEqual(await self.at(22, 10), [])
+        await self.manager.tick(None)
+        self.send.assert_not_awaited()
+        fresh = self.factory.create(self.manager.vt)
+        fresh.post_init(self.manager.info)
+        self.manager = self.factory.managers["room"] = fresh
+        await self.at(22, 11)
+        api.unset_inhibition.assert_not_awaited()
+        status.state = "found"
+        await self.at(22, 11, 1)
+        api.unset_inhibition.assert_awaited_once_with("climate.room")
+        self.assertFalse(self.manager.guard.active)
+
+    async def test_foreign_pause_and_missing_confirmation(self):
+        entry, snap, api = self.protected()
+        snap["inhibition"] = {"inhibited": True}
+        self.assertFalse(any(c[0] == "select" for c in await self.at(22)))
+        api.set_inhibition.assert_not_awaited()
+        snap.pop("inhibition")
+        api.set_inhibition.side_effect = None
+        self.assertFalse(any(c[0] == "select" for c in await self.at(23)))
+        api.unset_inhibition.assert_not_awaited()
+
+    async def test_pause_deadline(self):
+        entry, snap, api = self.protected()
+        await self.at(22)
+        self.states["sensor.a_adaptation_run_status"].state = "in_progress"
+        await self.at(22, 12, 5)
+        api.unset_inhibition.assert_awaited_once()
+
+    async def test_only_selected_valve_and_guard_start(self):
+        entry = self.schedule()
+        entry.options["adaptation_targets"] = ["climate.a_climate"]
+        calls = await self.at(22)
+        self.assertEqual([x[2]["entity_id"] for x in calls], [
+            "switch.a_adaptation_run_settings", "select.a_adaptation_run_control"
+        ])
+        self.send.reset_mock()
+        await self.manager.tick(None)
+        self.assertEqual([c.args[2]["entity_id"] for c in self.send.call_args_list],
+                         ["number.b_" + EXTERNAL])
+        await self.at(22, 9, 3)
+        await self.manager.tick(None)
+        self.assertIn("number.a_" + EXTERNAL,
+                      [c.args[2]["entity_id"] for c in self.send.call_args_list])
+
+    async def test_manual_run_then_resume(self):
+        entry = self.schedule()
+        entry.options.update(scheduled=False, load_mode="room")
+        status = self.states["sensor.a_adaptation_run_status"]
+        self.states["switch.a_radiator_covered"].state = "off"
+        self.states["switch.a_load_balancing_enable"].state = "on"
+        for value in ("in_progress", "lost_in_progress", "unavailable", "unknown"):
+            status.state = value
+            await self.manager.adaptation_event(N(data={"new_state": status}))
+            await self.manager.tick(None)
+            self.assertFalse(await self.manager.send(
+                "number", "set_value", {"entity_id": "number.a_load_room_mean", "value": 500}
+            ))
+        self.assertEqual([c.args[2]["entity_id"] for c in self.send.call_args_list],
+                         ["number.b_" + EXTERNAL])
+        self.send.reset_mock()
+        status.state = "found"
+        with patch.object(app.asyncio, "sleep", new=AsyncMock()):
+            await self.manager.adaptation_event(N(data={"new_state": status}))
+        writes = [c.args[2]["entity_id"] for c in self.send.call_args_list]
+        self.assertIn("number.a_" + EXTERNAL, writes)
+        self.assertIn("switch.a_radiator_covered", writes)
+
+    async def test_busy_past_timeout(self):
+        entry = self.schedule()
+        await self.at(22)
+        for name in "ab":
+            self.states[f"sensor.{name}_adaptation_run_status"].state = "in_progress"
+        self.assertEqual([c[0] for c in await self.at(22, 13)],
+                         ["persistent_notification"] * 2)
+        entry.options["scheduled"] = False
+        self.assertEqual(await self.at(22, 14), [])
+        await self.manager.tick(None)
+        self.send.assert_not_awaited()
+
     async def test_room_load(self):
         opts = self.factory.rooms["room"].options
         opts["load_mode"] = "room"
