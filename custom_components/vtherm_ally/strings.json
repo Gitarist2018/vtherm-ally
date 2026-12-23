@@ -25,7 +25,7 @@
           "controller": "Automatic follows both states. A fixed choice pauses writes in the other state and leaves previous settings in place.",
           "manage": "Applies only when VT self-regulation is off. Checks the settings below every five minutes and corrects differences. Uncheck to send only the room temperature.",
           "radiator_covered": "When off, the valve uses the room reading to correct its internal sensor.",
-          "load_mode": "Requires profile maintenance and at least two Ally valves. The integration sends the mean load every 15 minutes. Choose External service only if another application already sends the mean.",
+          "load_mode": "With profile maintenance active in Ally mode, load sharing starts automatically when at least two Ally valves in this room are reachable. It stays off for a single valve. Select External service only when another application sends the mean.",
           "algorithm_scale_factor": "Lower values give a faster response.",
           "regulation_setpoint_offset": "Zero leaves the target unchanged.",
           "heating_system_mode": "This controls the heating system profile independently of VT self-regulation."
@@ -97,7 +97,7 @@
           "controller": "Automatic follows both states. A fixed choice pauses writes in the other state and leaves previous settings in place.",
           "manage": "Applies only when VT self-regulation is off. Checks the settings below every five minutes and corrects differences. Uncheck to send only the room temperature.",
           "radiator_covered": "When off, the valve uses the room reading to correct its internal sensor.",
-          "load_mode": "Requires profile maintenance and at least two Ally valves. The integration sends the mean load every 15 minutes. Choose External service only if another application already sends the mean.",
+          "load_mode": "With profile maintenance active in Ally mode, load sharing starts automatically when at least two Ally valves in this room are reachable. It stays off for a single valve. Select External service only when another application sends the mean.",
           "algorithm_scale_factor": "Lower values give a faster response.",
           "regulation_setpoint_offset": "Zero leaves the target unchanged.",
           "heating_system_mode": "This controls the heating system profile independently of VT self-regulation."
@@ -192,7 +192,7 @@
     "load_mode": {
       "options": {
         "off": "Off",
-        "room": "Automatic with this integration",
+        "room": "Automatic (recommended)",
         "external": "External service"
       }
     }

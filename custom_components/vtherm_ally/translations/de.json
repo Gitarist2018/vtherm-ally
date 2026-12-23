@@ -25,7 +25,7 @@
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
-          "load_mode": "Ab zwei Ally mit aktiver Profilpflege. Die Integration sendet alle 15 Minuten die mittlere Heizlast. Wähle „Externer Dienst“ nur, wenn bereits eine andere Anwendung den Mittelwert sendet.",
+          "load_mode": "Bei aktiver Profilpflege im Ally-Betrieb verteilt die Integration die Heizlast automatisch ab zwei erreichbaren Ally dieses Raums. Bei nur einem Ally bleibt die Verteilung aus. „Externer Dienst“ nur wählen, wenn eine andere Anwendung den Mittelwert sendet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
           "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
@@ -97,7 +97,7 @@
           "controller": "Automatisch folgt beiden Zuständen. Bei einer festen Auswahl pausiert die Integration im jeweils anderen Zustand. Die zuletzt gesetzten Werte bleiben dann bestehen.",
           "manage": "Gilt nur bei ausgeschalteter VT-Selbstregulierung. Alle fünf Minuten werden Abweichungen von den folgenden Einstellungen korrigiert. Ohne Haken wird nur die Raumtemperatur übertragen.",
           "radiator_covered": "Ausgeschaltet nutzt der Ally den Raumwert zur Korrektur seines eigenen Sensors.",
-          "load_mode": "Ab zwei Ally mit aktiver Profilpflege. Die Integration sendet alle 15 Minuten die mittlere Heizlast. Wähle „Externer Dienst“ nur, wenn bereits eine andere Anwendung den Mittelwert sendet.",
+          "load_mode": "Bei aktiver Profilpflege im Ally-Betrieb verteilt die Integration die Heizlast automatisch ab zwei erreichbaren Ally dieses Raums. Bei nur einem Ally bleibt die Verteilung aus. „Externer Dienst“ nur wählen, wenn eine andere Anwendung den Mittelwert sendet.",
           "algorithm_scale_factor": "Kleinere Werte lassen den Ally schneller reagieren.",
           "regulation_setpoint_offset": "Bei 0 °C bleibt die Solltemperatur unverändert.",
           "heating_system_mode": "Diese Auswahl betrifft die Heizanlage. Sie hat keinen Einfluss auf die VT-Selbstregulierung."
@@ -192,7 +192,7 @@
     "load_mode": {
       "options": {
         "off": "Aus",
-        "room": "Automatisch mit dieser Integration",
+        "room": "Automatisch (empfohlen)",
         "external": "Externer Dienst"
       }
     }

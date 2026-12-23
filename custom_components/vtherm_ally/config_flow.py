@@ -30,7 +30,7 @@ def profile(options):
         if key == "load_balancing_enable":
             fields[vol.Required("load_mode", default=load_mode(options))] = (
                 selector.SelectSelector(selector.SelectSelectorConfig(
-                    options=["off", "room", "external"], translation_key="load_mode"
+                    options=["room", "off", "external"], translation_key="load_mode"
                 ))
             )
             continue
@@ -168,7 +168,7 @@ class AllyFlow(AdaptationSteps, config_entries.ConfigFlow, domain=DOMAIN):
             self.pending = dict(user_input)
             return await self.async_step_adaptation()
         return self.async_show_form(
-            step_id="profile", data_schema=profile({}), last_step=False
+            step_id="profile", data_schema=profile({"load_mode": "room"}), last_step=False
         )
 
     def finish(self, values):

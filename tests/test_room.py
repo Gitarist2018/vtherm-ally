@@ -227,6 +227,15 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
         await self.manager.tick(None)
         self.send.assert_not_awaited()
 
+    async def test_single_valve_without_load_entities(self):
+        self.factory.rooms["room"].options["load_mode"] = "room"
+        self.manager.info["underlying_entity_ids"] = ["climate.a_climate"]
+        self.states["switch.a_load_balancing_enable"].state = "on"
+        await self.manager.tick(None)
+        self.assertFalse(self.manager.warned)
+        self.assertEqual(self.send.call_args_list[0].args[1], "turn_off")
+        self.assertEqual(self.send.call_count, 2)
+
     async def test_room_load(self):
         opts = self.factory.rooms["room"].options
         opts["load_mode"] = "room"
@@ -252,17 +261,24 @@ class RoomTest(unittest.IsolatedAsyncioTestCase):
             self.states[f"switch.{name}_load_balancing_enable"].state = "on"
             self.states[f"number.{name}_load_room_mean"].state = "564"
         self.assertEqual(await run(300), [])
-        self.assertEqual(await run(900), [564, 564])
+        self.states["climate.b_climate"].state = "unavailable"
+        self.assertEqual(await run(600), [])
+        self.assertEqual([c.args[2]["entity_id"] for c in self.send.call_args_list
+                          if c.args[1] == "turn_off"], ["switch.a_load_balancing_enable"])
+        self.states["climate.b_climate"].state = "heat"
+        self.assertEqual(await run(700), [564, 564])
+        self.assertEqual(await run(900), [])
+        self.assertEqual(await run(1600), [564, 564])
         self.states["sensor.a_load_estimate"].state = "-8000"
-        self.assertEqual(await run(1800), [243, 243])
+        self.assertEqual(await run(2500), [243, 243])
         self.vt["is_regulated"] = True
-        self.assertEqual(await run(2100), [])
+        self.assertEqual(await run(2800), [])
         self.assertEqual(sum(c.args[1] == "turn_off" and
                              c.args[2]["entity_id"].endswith("load_balancing_enable")
                              for c in self.send.call_args_list), 2)
         self.vt["is_regulated"] = False
         self.states["number.b_load_room_mean"].state = "unavailable"
-        self.assertEqual(await run(2400), [])
+        self.assertEqual(await run(3100), [])
         self.manager.info["underlying_entity_ids"] = ["climate.a_climate"]
         self.assertEqual(await run(3300), [])
 
@@ -570,6 +586,22 @@ class FlowTest(unittest.IsolatedAsyncioTestCase):
                 "manage": True,
             }
         )
+
+    async def test_load_default_only_on_new_rooms(self):
+        flow = self.flows.AllyFlow()
+        with patch.object(self.flows, "profile") as schema:
+            await flow.async_step_profile()
+            self.assertEqual(app.load_mode(schema.call_args.args[0]), "room")
+            for previous, expected in [
+                ({}, "off"), ({"load_mode": "off"}, "off"),
+                ({"load_mode": "external"}, "external"),
+                ({"load_mode": "room"}, "room"),
+                ({"load_balancing_enable": True}, "external"),
+            ]:
+                self.flow.config_entry.options = previous
+                await self.flow.async_step_init()
+                await self.flow.async_step_profile()
+                self.assertEqual(app.load_mode(schema.call_args.args[0]), expected)
 
     async def test_preserve_time(self):
         menu = await self.flow.async_step_init()

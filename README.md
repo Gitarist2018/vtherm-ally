@@ -4,7 +4,7 @@ Eigenständige Community-Erweiterung für [Versatile Thermostat](https://github.
 
 Danfoss Ally integration for Versatile Thermostat with automatic room temperature synchronization and device configuration
 
-**0.1.10 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
+**0.1.11 · experimental** — Home Assistant custom component for Zigbee2MQTT and Danfoss Ally 014G2461. Independent of VT Quirks. Simulated tests only. No live hardware or Home Assistant validation yet.
 
 ## Installation und erster Test
 
@@ -30,11 +30,13 @@ VT gibt weiterhin die Solltemperatur vor. Die Integration schreibt weder den Sol
 
 Die erkennbare Umschaltung beruht auf dem VT-Attribut is_regulated. Die festen Optionen ally und vt erlauben nur die jeweils passende Betriebsart. Bei einer Abweichung pausiert die Integration. Die VT-Rückstellung ist ein festes Profil, keine Sicherung früherer Gerätewerte. Sie gilt auch bei abgeschalteter Ally-Profilpflege. Für die automatische Rückkehr zum Raumsensormodus muss die Profilpflege aktiv sein.
 
-Das voreingestellte Ally-Profil aktiviert Radiator covered und automatische Ventilanpassung, deaktiviert Lastverteilung und verwendet Regelfaktor 1, Offset 0 und auto_system. Es handelt sich um anpassbare Startwerte.
+Das voreingestellte Ally-Profil aktiviert Radiator covered und automatische Ventilanpassung, wählt die automatische Lastverteilung und verwendet Regelfaktor 1, Offset 0 und auto_system. Es handelt sich um anpassbare Startwerte.
 
 ### Lastverteilung im Raum
 
-Für mindestens zwei Ally im selben Raum die VT-Selbstregulierung ausschalten, die Ally-Profilpflege aktivieren und unter **Lastverteilung im Raum** die Option **Automatisch mit dieser Integration** auswählen. Andere Automationen für die Lastverteilung vorher abschalten. Die Einstellung ist standardmäßig aus. Wer vor dem Update die Lastverteilung aktiviert hatte, behält den Modus **Externer Dienst** und kann bewusst wechseln.
+Bei neuen Räumen ist **Automatisch (empfohlen)** vorausgewählt. Bestehende Einstellungen bleiben erhalten, einschließlich **Aus** und **Externer Dienst**. Der bisherige Modus „Automatisch mit dieser Integration“ heißt jetzt „Automatisch (empfohlen)“.
+
+Bei aktiver Profilpflege und ausgeschalteter VT-Selbstregulierung prüft die Integration alle fünf Minuten die diesem VT zugeordneten Ally. Ab zwei erreichbaren Empfängern mit gültigen Lastdaten startet die Verteilung. Ein einzelner Ally bleibt im Einzelbetrieb. Fällt einer von zwei Ally aus, wird beim verbleibenden Gerät die Verteilung abgeschaltet. Sobald beide wieder erreichbar sind, erhalten sie bei der nächsten Prüfung einen neuen Mittelwert. Die Erkennung hängt von den Verfügbarkeitsmeldungen in Home Assistant ab. Bei aktivierter VT-Selbstregulierung wird die Lastverteilung abgeschaltet. **Externer Dienst** nur wählen, wenn eine andere Anwendung den Mittelwert übermittelt.
 
 Alle 15 Minuten erhalten die Ally den gerundeten Mittelwert von `sensor.*_load_estimate` über `number.*_load_room_mean`. Die Integration steuert `switch.*_load_balancing_enable`. Alle drei MQTT-Entitäten aktivieren und Namensendungen beibehalten. Die Last ist weder Watt noch Ventilöffnung. Werte unter −500 oder älter als 90 Minuten entfallen. Bei zwei erreichbaren Empfängern kann ein gültiger Messwert genügen. Ohne gültigen Wert oder bei weniger als zwei erreichbaren Empfängern wird die automatische Verteilung bei der nächsten Profilprüfung abgeschaltet. Die Prüfung läuft alle fünf Minuten. Das Alter beruht auf dem letzten Bericht in Home Assistant. Wiederholte MQTT-Daten können älter sein. Nach 90 Minuten ohne Mittelwert kehrt der Ally selbst zur Einzelregelung zurück. Zum Abschalten bei aktiver Profilpflege **Aus** wählen und die nächste Prüfung abwarten.
 
@@ -96,7 +98,7 @@ The original Versatile Thermostat icons are used unchanged. © 2022 Jean-Marc Co
 
 ### Room load balancing
 
-With VT self-regulation off, enable profile maintenance and choose **Automatic with this integration** for rooms with two or more Ally valves. Disable other load writers first. Previous enabled profiles keep **External service**. The default is off. Enable MQTT load_estimate, load_room_mean and load_balancing_enable entities. Every 15 minutes the integration sends the rounded room mean, excluding values below −500 or reported to HA over 90 minutes ago. Cached MQTT reports can mask older readings. One valid estimate suffices with two reachable recipients. Without valid estimates or two recipients, the next five-minute check turns sharing off. Select Off before disabling profile maintenance.
+New rooms default to **Automatic (recommended)**. Existing settings are preserved. With VT self-regulation off and profile maintenance on, sharing starts with at least two reachable valves in the same VT room. With a single valve, sharing stays off. Availability is based on Home Assistant reports and checked every five minutes. Choose **External service** only for a separate load writer. Enable MQTT load_estimate, load_room_mean and load_balancing_enable entities. Every 15 minutes the integration sends the rounded room mean, excluding values below −500 or reported to HA over 90 minutes ago. Cached MQTT reports can mask older readings. One valid estimate suffices with two reachable recipients. Without valid estimates or two recipients, the next five-minute check turns sharing off. Select Off before disabling profile maintenance.
 
 ### Per-valve commissioning
 

@@ -96,6 +96,7 @@ class Manager:
         self.warned = set()
         self.sent = {}
         self.load_sent = {}
+        self.load_members = frozenset()
         self.timers = {}
         self.guard = RoomGuard(self)
         self.quiet = set()
@@ -302,13 +303,24 @@ class Manager:
 
         pairs = []
         estimates = []
-        for ids in targets.values():
+        climates = set(self.info.get("underlying_entity_ids") or [])
+        for sensor, ids in targets.items():
             switch = read(ids, "load_balancing_enable")
             output = read(ids, "load_room_mean")
             if not switch or switch.state not in ("on", "off"):
-                if automatic:
+                if automatic and len(targets) >= 2:
                     self.warn_once(str(resolve(ids, EXTERNAL)) + " / load_balancing_enable")
                 continue
+            if automatic:
+                # A retained MQTT number alone is not evidence of a live valve.
+                online = any(
+                    (current := states.get(entity)) is not None
+                    and current.state not in ("unknown", "unavailable")
+                    for entity in climates.intersection(ids)
+                )
+                receiver = states.get(sensor)
+                if not online or not receiver or receiver.state == "unavailable":
+                    continue
             usable = (
                 output is not None and output.state != "unavailable"
                 and output.attributes.get("min") == -8000
@@ -317,8 +329,12 @@ class Manager:
             pairs.append((switch, output if usable else None))
             if automatic and usable:
                 estimates.append(read(ids, "load_estimate"))
+        members = frozenset(s.entity_id for s, output in pairs if output)
+        if members != self.load_members:
+            self.load_members = members
+            self.load_sent.clear()
         mean = room_mean(estimates, dt.utcnow()) if len(estimates) >= 2 else None
-        if automatic and mean is None:
+        if automatic and len(targets) >= 2 and mean is None:
             self.warn_once("load balancing paused: check Ally count, estimates and MQTT entities")
         now = monotonic()
         for switch, output in pairs:
